@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXO-GENESIS — Solar System Resource &amp; Terraforming</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --sidebar: #151a23;
+      --card: #1b222e;
+      --card-hover: #212a38;
+      --border: #2a3444;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 780px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 12px;
+    }
+
+    @media (max-width: 780px) {
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .brand {
+      padding: 0 8px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    @media (max-width: 780px) {
+      .nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: var(--accent);
+    }
+
+    .nav-btn.admin-tab {
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .sidebar-footer {
+      padding: 12px 8px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ver-link {
+      cursor: pointer;
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .ver-link:hover {
+      color: var(--text);
+    }
+
+    /* Main Content */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .power-status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.ok { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .pill.warn { color: var(--red); border-color: rgba(248, 113, 113, 0.45); }
+
+    .content {
+      padding: 18px;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .page-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .page-desc {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .rate {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+    }
+
+    .rate.neg { color: var(--red); }
+
+    .res-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .res-nums {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar {
+      width: 100%;
+      height: 6px;
+      background: #0d1117;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.15s linear;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #252f3f;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #2e3b4f;
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    .btn.amber {
+      background: #b45309;
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    .btn.danger {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: var(--red);
+    }
+
+    .cost-list {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cost-ok { color: var(--text); }
+    .cost-bad { color: var(--red); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    th {
+      background: var(--sidebar);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: var(--accent);
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <h1>EXO-GENESIS</h1>
+          <small>Solar System Extraction</small>
+        </div>
+        <nav class="nav" id="navMenu"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <span id="saveStatus">Auto-save ready</span>
+        <span class="ver-link" id="verTrigger" title="Build version">v1.0.0</span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="power-status">
+          <span class="pill ok" id="powerPill">Power: 0 / 0 kW (100%)</span>
+          <span class="pill" id="sciencePill">Science: 0 (+0/s)</span>
+          <span class="pill" id="timePill">Mission Day 1</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="manualSaveBtn" type="button">Save Now</button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent"></main>
+    </div>
+  </div>
+
+  <!-- Offline Progress Modal -->
+  <div class="modal-backdrop" id="offlineModal">
+    <div class="modal">
+      <h2>Telemetry Catch-Up</h2>
+      <p id="offlineText"></p>
+      <div class="btn-row" style="justify-content: flex-end;">
+        <button class="btn primary" id="closeOfflineBtn" type="button">Acknowledge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secret Passcode Modal -->
+  <div class="modal-backdrop" id="passcodeModal">
+    <div class="modal">
+      <h2>System Terminal</h2>
+      <p>Enter override passcode to access administrative controls.</p>
+      <input type="password" id="passcodeInput" placeholder="Passcode..." autocomplete="off" />
+      <div class="btn-row" style="justify-content: flex-end; margin-top: 12px;">
+        <button class="btn" id="cancelPassBtn" type="button">Cancel</button>
+        <button class="btn primary" id="submitPassBtn" type="button">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastEl"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       *  MODULAR REGISTRIES FOR GITHUB UPDATES
+       *  Add new resources, machines, tech, planets, or wonders below.
+       * ========================================================================= */
+
+      const ADMIN_CODE = '6767';
+      const STORAGE_KEY = 'exo_genesis_save_v1';
+
+      // 1. REAL-LIFE PLANETARY RESOURCES
+      const RESOURCES = [
+        { id: 'iron', name: 'Iron Ore', origin: 'Earth / Asteroids', baseCap: 120, desc: 'Structural backbone for orbital frames and extractors.', unlockedBy: null },
+        { id: 'silicates', name: 'Silicates', origin: 'Earth / Lunar Crust', baseCap: 120, desc: 'Refined into solar wafers, optics, and heat shields.', unlockedBy: null },
+        { id: 'water_ice', name: 'Water Ice', origin: 'Mars Polar Caps', baseCap: 100, desc: 'Electrolyzed for life support, oxygen, and propellant.', unlockedBy: 'planet_mars' },
+        { id: 'helium3', name: 'Helium-3', origin: 'Lunar Regolith', baseCap: 80, desc: 'Aneutronic fusion isotope trapped in lunar dust by solar wind.', unlockedBy: 'planet_moon' },
+        { id: 'venus_methane', name: 'Venusian Methane', origin: 'Venus Upper Clouds', baseCap: 80, desc: 'Trace atmospheric methane & hydrocarbons skimmed at 50 km altitude.', unlockedBy: 'planet_venus' },
+        { id: 'sulfuric', name: 'Sulfuric Acid', origin: 'Venus Cloud Deck', baseCap: 80, desc: 'Dense H2SO4 cloud droplets harvested for industrial chemistry.', unlockedBy: 'planet_venus' },
+        { id: 'titan_ethane', name: 'Liquid Ethane', origin: 'Titan Lakes', baseCap: 60, desc: 'Cryogenic hydrocarbons pumped from Kraken Mare on Titan.', unlockedBy: 'planet_titan' },
+        { id: 'antimatter', name: 'Antimatter', origin: 'Solar Particle Ring', baseCap: 25, desc: 'High-energy containment fuel for Dyson-era megastructures.', unlockedBy: 'tech_antimatter' }
+      ];
+
+      // 2. EXTRACTORS & INFRASTRUCTURE (Exponential 1.18x scaling for multi-week pacing)
+      const BUILDINGS = [
+        // Manual & Earth/Lunar
+        { id: 'iron_drill', res: 'iron', name: 'Core Bore Drill', rate: 0.8, power: -2, baseCost: { iron: 12 }, scale: 1.18, req: null, desc: 'Extracts raw Iron Ore from crust deposits.' },
+        { id: 'iron_smelter', res: 'iron', name: 'Orbital Mass Driver', rate: 6.5, power: -14, baseCost: { iron: 140, silicates: 80 }, scale: 1.2, req: 'tech_orbital_ops', desc: 'Launches bulk refined iron into staging orbit.' },
+        { id: 'silicate_quarry', res: 'silicates', name: 'Silicate Quarry', rate: 0.7, power: -2, baseCost: { iron: 15 }, scale: 1.18, req: null, desc: 'Mines quartz and lunar regolith silicates.' },
+        { id: 'silicate_fab', res: 'silicates', name: 'Wafer Refinery', rate: 5.5, power: -12, baseCost: { iron: 110, silicates: 95 }, scale: 1.2, req: 'tech_orbital_ops', desc: 'Processes high-purity solar-grade silicon.' },
+
+        // Science
+        { id: 'lab_basic', res: 'science', name: 'Telemetry Lab', rate: 0.5, power: -3, baseCost: { iron: 25, silicates: 20 }, scale: 1.22, req: null, desc: 'Generates Science points for aerospace R&D.' },
+        { id: 'lab_deep', res: 'science', name: 'Deep-Space Observatory', rate: 4.5, power: -18, baseCost: { iron: 220, silicates: 180, helium3: 25 }, scale: 1.24, req: 'planet_moon', desc: 'Analyzes planetary spectroscopy and fusion physics.' },
+
+        // Moon
+        { id: 'he3_harvester', res: 'helium3', name: 'Regolith He-3 Harvester', rate: 0.35, power: -10, baseCost: { iron: 180, silicates: 140 }, scale: 1.22, req: 'planet_moon', desc: 'Sifts lunar dust for solar-wind Helium-3 isotopes.' },
+
+        // Venus (50 km Aerostat Cloud Cities)
+        { id: 'venus_skimmer', res: 'venus_methane', name: 'Aerostat Methane Skimmer', rate: 0.3, power: -16, baseCost: { iron: 320, silicates: 260, helium3: 30 }, scale: 1.22, req: 'planet_venus', desc: 'Floats at 50 km in Venus clouds to capture trace atmospheric methane.' },
+        { id: 'venus_condenser', res: 'sulfuric', name: 'H2SO4 Cloud Condenser', rate: 0.45, power: -12, baseCost: { iron: 280, silicates: 220 }, scale: 1.2, req: 'planet_venus', desc: 'Collects sulfuric acid mist for chemical catalysis.' },
+
+        // Mars
+        { id: 'mars_melter', res: 'water_ice', name: 'Polar Subsurface Melter', rate: 0.55, power: -14, baseCost: { iron: 260, silicates: 200 }, scale: 1.2, req: 'planet_mars', desc: 'Extracts buried glacial water ice from Mars poles.' },
+
+        // Titan
+        { id: 'titan_pump', res: 'titan_ethane', name: 'Kraken Mare Cryo-Pump', rate: 0.25, power: -24, baseCost: { iron: 650, silicates: 500, venus_methane: 60 }, scale: 1.24, req: 'planet_titan', desc: 'Pumps liquid ethane/methane from Titan hydrocarbon lakes.' },
+
+        // Antimatter
+        { id: 'am_collider', res: 'antimatter', name: 'Solar Halo Collider', rate: 0.08, power: -65, baseCost: { iron: 1600, helium3: 180, titan_ethane: 80 }, scale: 1.26, req: 'tech_antimatter', desc: 'Synthesizes magnetic-trapped antimatter in close solar orbit.' }
+      ];
+
+      // 3. POWER GENERATORS
+      const GENERATORS = [
+        { id: 'solar_panel', name: 'Photovoltaic Array', power: 6, baseCost: { iron: 15, silicates: 15 }, scale: 1.16, req: null, desc: '+6 kW clean solar power.' },
+        { id: 'rtg_unit', name: 'Plutonium RTG', power: 18, baseCost: { iron: 90, silicates: 60 }, scale: 1.2, req: 'tech_rtg', desc: '+18 kW steady radioisotope power.' },
+        { id: 'he3_reactor', name: 'Helium-3 Fusion Core', power: 65, baseCost: { iron: 360, silicates: 280, helium3: 45 }, scale: 1.22, req: 'tech_fusion', desc: '+65 kW high-output aneutronic fusion.' },
+        { id: 'methane_turbine', name: 'Venus-Titan Chem-Turbine', power: 120, baseCost: { iron: 750, venus_methane: 90, titan_ethane: 40 }, scale: 1.24, req: 'planet_titan', desc: '+120 kW from cryogenic hydrocarbon combustion.' }
+      ];
+
+      // 4. RESEARCH TREE (Long-term pacing)
+      const TECH_TREE = [
+        { id: 'tech_storage', name: 'Compressed Bulkheads', sciCost: 20, desc: 'Increases all storage upgrade multipliers by +25%.', req: null },
+        { id: 'tech_orbital_ops', name: 'Orbital Logistics', sciCost: 65, desc: 'Unlocks Mass Drivers & Wafer Refineries.', req: null },
+        { id: 'tech_rtg', name: 'Radioisotope Thermoelectrics', sciCost: 90, desc: 'Unlocks Plutonium RTG power units.', req: null },
+        { id: 'tech_efficiency', name: 'Closed-Loop Metallurgy', sciCost: 180, desc: '+25% global resource extraction speed.', req: 'tech_orbital_ops' },
+        { id: 'tech_fusion', name: 'Aneutronic Fusion', sciCost: 340, desc: 'Unlocks Helium-3 Fusion Cores (+65 kW).', req: 'planet_moon' },
+        { id: 'tech_aerostat', name: 'Sulfuric-Proof Aerostats', sciCost: 480, desc: 'Required to deploy buoyant cloud platforms on Venus.', req: 'tech_orbital_ops' },
+        { id: 'tech_cryo', name: 'Cryogenic Propulsion', sciCost: 950, desc: '+35% global extraction speed & unlocks Titan expedition.', req: 'planet_venus' },
+        { id: 'tech_antimatter', name: 'Magnetic Penning Traps', sciCost: 2200, desc: 'Unlocks Antimatter production in solar orbit.', req: 'planet_titan' }
+      ];
+
+      // 5. PLANETS & EXPEDITIONS
+      const PLANETS = [
+        { id: 'planet_moon', name: 'Luna (The Moon)', dist: '384,400 km', cost: { iron: 180, silicates: 140 }, reqTech: 'tech_orbital_ops', desc: 'Unlocks Helium-3 regolith harvesting & Deep-Space Observatories.' },
+        { id: 'planet_mars', name: 'Mars Polar Caps', dist: '225M km', cost: { iron: 320, silicates: 260, helium3: 25 }, reqTech: 'tech_rtg', desc: 'Unlocks Water Ice subsurface melters.' },
+        { id: 'planet_venus', name: 'Venus Cloud Deck (50 km)', dist: '108M km', cost: { iron: 520, silicates: 440, water_ice: 60 }, reqTech: 'tech_aerostat', desc: 'Unlocks Venusian Methane skimmers & Sulfuric Acid condensers.' },
+        { id: 'planet_titan', name: 'Titan (Saturn VI)', dist: '1.4B km', cost: { iron: 1100, silicates: 900, venus_methane: 80, sulfuric: 90 }, reqTech: 'tech_cryo', desc: 'Unlocks Liquid Ethane cryo-pumping from hydrocarbon lakes.' }
+      ];
+
+      // 6. ENDGAME WONDERS (Multi-day / Half-month goals)
+      const WONDERS = [
+        { id: 'w_elevator', name: 'Orbital Skyhook Elevator', cost: { iron: 2500, silicates: 2000 }, desc: 'Halves Earth-to-orbit launch bottlenecks (+30% all output).' },
+        { id: 'w_venus_city', name: 'Havoc Cloud Metropolis', cost: { iron: 5500, venus_methane: 450, sulfuric: 500 }, desc: 'Permanent floating habitat in Venusian skies (+40% Science).' },
+        { id: 'w_dyson', name: 'Solar Dyson Swarm', cost: { iron: 18000, silicates: 16000, helium3: 1500, antimatter: 120 }, desc: 'Harnesses stellar output (+500 kW & victory prestige milestone).' }
+      ];
+
+      // 7. ACHIEVEMENTS
+      const ACHIEVEMENTS = [
+        { id: 'a1', name: 'First Ignition', desc: 'Reach 100 Iron Ore.', check: (s) => s.res.iron >= 100 },
+        { id: 'a2', name: 'Lunar Footprint', desc: 'Unlock Luna expedition.', check: (s) => s.unlocked.includes('planet_moon') },
+        { id: 'a3', name: 'Cloud Skimmer', desc: 'Harvest Venusian Methane.', check: (s) => s.res.venus_methane >= 10 },
+        { id: 'a4', name: 'Hydrocarbon Seas', desc: 'Reach Titan.', check: (s) => s.unlocked.includes('planet_titan') },
+        { id: 'a5', name: 'Stellar Architect', desc: 'Complete the Solar Dyson Swarm.', check: (s) => s.wonders.includes('w_dyson') }
+      ];
+
+      /* =========================================================================
+       *  STATE & SIMULATION ENGINE
+       * ========================================================================= */
+
+      function createDefaultState() {
+        const res = { science: 0 };
+        const caps = {};
+        RESOURCES.forEach((r) => {
+          res[r.id] = 0;
+          caps[r.id] = r.baseCap;
+        });
+        res.iron = 20;
+        res.silicates = 15;
+
+        const counts = {};
+        BUILDINGS.forEach((b) => { counts[b.id] = 0; });
+        GENERATORS.forEach((g) => { counts[g.id] = 0; });
+        counts.solar_panel = 1; // Start with 6 kW
+
+        return {
+          res,
+          caps,
+          counts,
+          unlocked: [],
+          tech: [],
+          wonders: [],
+          achievements: [],
+          adminUnlocked: false,
+          playSeconds: 0,
+          lastSavedAt: Date.now()
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            res: { ...def.res, ...(parsed.res || {}) },
+            caps: { ...def.caps, ...(parsed.caps || {}) },
+            counts: { ...def.counts, ...(parsed.counts || {}) }
+          };
+        } catch (_) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        state.lastSavedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          saveStatusEl.textContent = 'Saved just now';
+        } catch (_) {
+          saveStatusEl.textContent = 'Save unavailable';
+        }
+      }
+
+      let state = loadState();
+      let activeTab = 'resources';
+      let lastTime = 0;
+      let autoSaveTimer = 0;
+      let uiTimer = 0;
+
+      const navMenuEl = document.getElementById('navMenu');
+      const mainContentEl = document.getElementById('mainContent');
+      const powerPillEl = document.getElementById('powerPill');
+      const sciencePillEl = document.getElementById('sciencePill');
+      const timePillEl = document.getElementById('timePill');
+      const saveStatusEl = document.getElementById('saveStatus');
+      const toastEl = document.getElementById('toastEl');
+      const offlineModal = document.getElementById('offlineModal');
+      const offlineText = document.getElementById('offlineText');
+      const passcodeModal = document.getElementById('passcodeModal');
+      const passcodeInput = document.getElementById('passcodeInput');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function fmt(n) {
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+        return n >= 100 ? Math.floor(n).toLocaleString() : n.toFixed(1);
+      }
+
+      function isUnlocked(req) {
+        if (!req) return true;
+        return state.unlocked.includes(req) || state.tech.includes(req);
+      }
+
+      function getCost(baseCost, count, scale) {
+        const out = {};
+        const mult = Math.pow(scale, count);
+        for (const k in baseCost) {
+          out[k] = Math.ceil(baseCost[k] * mult);
+        }
+        return out;
+      }
+
+      function canAfford(cost) {
+        for (const k in cost) {
+          const have = k === 'science' ? state.res.science : (state.res[k] || 0);
+          if (have < cost[k]) return false;
+        }
+        return true;
+      }
+
+      function payCost(cost) {
+        for (const k in cost) {
+          if (k === 'science') state.res.science -= cost[k];
+          else state.res[k] -= cost[k];
+        }
+      }
+
+      function calcPower() {
+        let prod = 0;
+        let use = 0;
+        GENERATORS.forEach((g) => {
+          prod += (state.counts[g.id] || 0) * g.power;
+        });
+        if (state.wonders.includes('w_dyson')) prod += 500;
+        BUILDINGS.forEach((b) => {
+          const c = state.counts[b.id] || 0;
+          if (c > 0 && b.power < 0) use += c * Math.abs(b.power);
+        });
+        const eff = use <= prod ? 1.0 : Math.max(0.15, prod / Math.max(1, use));
+        return { prod, use, eff };
+      }
+
+      function calcRates() {
+        const { eff } = calcPower();
+        let globalMult = 1.0;
+        if (state.tech.includes('tech_efficiency')) globalMult *= 1.25;
+        if (state.tech.includes('tech_cryo')) globalMult *= 1.35;
+        if (state.wonders.includes('w_elevator')) globalMult *= 1.30;
+
+        const rates = { science: 0 };
+        RESOURCES.forEach((r) => { rates[r.id] = 0; });
+
+        BUILDINGS.forEach((b) => {
+          const c = state.counts[b.id] || 0;
+          if (c > 0) {
+            let mult = globalMult * eff;
+            if (b.res === 'science' && state.wonders.includes('w_venus_city')) mult *= 1.4;
+            rates[b.res] = (rates[b.res] || 0) + b.rate * c * mult;
+          }
+        });
+        return rates;
+      }
+
+      function stepSim(dt) {
+        state.playSeconds += dt;
+        const rates = calcRates();
+        state.res.science += rates.science * dt;
+        RESOURCES.forEach((r) => {
+          if (isUnlocked(r.unlockedBy)) {
+            const cap = state.caps[r.id] || r.baseCap;
+            state.res[r.id] = Math.min(cap, Math.max(0, (state.res[r.id] || 0) + (rates[r.id] || 0) * dt));
+          }
+        });
+
+        ACHIEVEMENTS.forEach((a) => {
+          if (!state.achievements.includes(a.id) && a.check(state)) {
+            state.achievements.push(a.id);
+            showToast(`Achievement Unlocked: ${a.name}`);
+          }
+        });
+      }
+
+      function renderNav() {
+        const tabs = [
+          { id: 'resources', label: 'Resources' },
+          { id: 'power', label: 'Power Grid' },
+          { id: 'research', label: 'Research Lab' },
+          { id: 'planets', label: 'Solar System' },
+          { id: 'wonders', label: 'Wonders' },
+          { id: 'achievements', label: 'Achievements' },
+          { id: 'settings', label: 'Settings & Save' }
+        ];
+        if (state.adminUnlocked) {
+          tabs.push({ id: 'admin', label: 'Admin Panel (6767)', admin: true });
+        }
+        navMenuEl.innerHTML = tabs.map((t) => `
+          <button class="nav-btn ${activeTab === t.id ? 'active' : ''} ${t.admin ? 'admin-tab' : ''}" data-nav="${t.id}" type="button">
+            <span>${t.label}</span>
+          </button>
+        `).join('');
+        navMenuEl.querySelectorAll('[data-nav]').forEach((b) => {
+          b.addEventListener('click', () => {
+            activeTab = b.getAttribute('data-nav');
+            renderNav();
+            renderPage();
+          });
+        });
+      }
+
+      function updateTopbar() {
+        const { prod, use, eff } = calcPower();
+        const rates = calcRates();
+        powerPillEl.textContent = `Power: ${prod} / ${use} kW (${Math.round(eff * 100)}%)`;
+        powerPillEl.className = `pill ${eff < 1 ? 'warn' : 'ok'}`;
+        sciencePillEl.textContent = `Science: ${fmt(state.res.science)} (+${rates.science.toFixed(1)}/s)`;
+        const days = Math.floor(state.playSeconds / 86400) + 1;
+        timePillEl.textContent = `Mission Day ${days}`;
+      }
+
+      function renderCostHtml(cost) {
+        return Object.keys(cost).map((k) => {
+          const have = k === 'science' ? state.res.science : (state.res[k] || 0);
+          const ok = have >= cost[k];
+          const label = k === 'science' ? 'Science' : (RESOURCES.find((r) => r.id === k)?.name || k);
+          return `<span class="${ok ? 'cost-ok' : 'cost-bad'}">${fmt(cost[k])} ${label}</span>`;
+        }).join(' &middot; ');
+      }
+
+      function renderPage() {
+        const rates = calcRates();
+
+        if (activeTab === 'resources') {
+          const unlockedRes = RESOURCES.filter((r) => isUnlocked(r.unlockedBy));
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Planetary Resources</h2>
+            <p class="page-desc">Harvest raw materials across the Solar System. Upgrade storage depots to expand capacity.</p>
+            <div class="grid">
+              ${unlockedRes.map((r) => {
+                const amt = state.res[r.id] || 0;
+                const cap = state.caps[r.id] || r.baseCap;
+                const pct = Math.min(100, (amt / cap) * 100);
+                const rate = rates[r.id] || 0;
+                const storageCost = { [r.id]: Math.round(cap * 0.75) };
+                const builders = BUILDINGS.filter((b) => b.res === r.id && isUnlocked(b.req));
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <div class="card-title">${r.name}</div>
+                        <div class="card-meta">${r.origin}</div>
+                      </div>
+                      <span class="rate">+${rate.toFixed(2)}/s</span>
+                    </div>
+                    <div class="card-meta">${r.desc}</div>
+                    <div class="res-bar-wrap">
+                      <div class="res-nums">
+                        <strong>${fmt(amt)} / ${fmt(cap)}</strong>
+                        <span>${Math.round(pct)}%</span>
+                      </div>
+                      <div class="bar"><div class="bar-fill" data-res-bar="${r.id}" style="width:${pct}%"></div></div>
+                    </div>
+                    <div class="btn-row">
+                      <button class="btn" data-mine="${r.id}" type="button">+1 Manual</button>
+                      <button class="btn" data-upgrade-cap="${r.id}" type="button" ${!canAfford(storageCost) ? 'disabled' : ''}>
+                        2x Storage (${fmt(storageCost[r.id])})
+                      </button>
+                    </div>
+                    ${builders.map((b) => {
+                      const cnt = state.counts[b.id] || 0;
+                      const cost = getCost(b.baseCost, cnt, b.scale);
+                      return `
+                        <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:2px;">
+                          <div class="card-head">
+                            <span style="font-size:12.5px; font-weight:700;">${b.name} (${cnt})</span>
+                            <button class="btn primary" data-build="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                          </div>
+                          <div class="cost-list">${renderCostHtml(cost)} &middot; ${b.power} kW</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          mainContentEl.querySelectorAll('[data-mine]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-mine');
+              state.res[id] = Math.min(state.caps[id], (state.res[id] || 0) + 1);
+              renderPage();
+            });
+          });
+          mainContentEl.querySelectorAll('[data-upgrade-cap]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-upgrade-cap');
+              const cap = state.caps[id];
+              const cost = { [id]: Math.round(cap * 0.75) };
+              if (canAfford(cost)) {
+                payCost(cost);
+                const mult = state.tech.includes('tech_storage') ? 2.25 : 2.0;
+                state.caps[id] = Math.round(cap * mult);
+                saveState();
+                renderPage();
+              }
+            });
+          });
+          mainContentEl.querySelectorAll('[data-build]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const bid = b.getAttribute('data-build');
+              const bObj = BUILDINGS.find((x) => x.id === bid);
+              if (!bObj) return;
+              const cost = getCost(bObj.baseCost, state.counts[bid] || 0, bObj.scale);
+              if (canAfford(cost)) {
+                payCost(cost);
+                state.counts[bid] = (state.counts[bid] || 0) + 1;
+                saveState();
+                renderPage();
+              }
+            });
+          });
+        } else if (activeTab === 'power') {
+          const { prod, use, eff } = calcPower();
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Power Grid</h2>
+            <p class="page-desc">Output: <strong>${prod} kW</strong> &middot; Demand: <strong>${use} kW</strong> &middot; Efficiency: <strong>${Math.round(eff * 100)}%</strong>. If demand exceeds supply, extractors throttle down.</p>
+            <div class="grid">
+              ${GENERATORS.filter((g) => isUnlocked(g.req)).map((g) => {
+                const cnt = state.counts[g.id] || 0;
+                const cost = getCost(g.baseCost, cnt, g.scale);
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <div class="card-title">${g.name} (${cnt})</div>
+                        <div class="card-meta">+${g.power} kW each</div>
+                      </div>
+                      <button class="btn primary" data-gen="${g.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                    </div>
+                    <div class="card-meta">${g.desc}</div>
+                    <div class="cost-list">${renderCostHtml(cost)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          mainContentEl.querySelectorAll('[data-gen]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const gid = b.getAttribute('data-gen');
+              const g = GENERATORS.find((x) => x.id === gid);
+              if (!g) return;
+              const cost = getCost(g.baseCost, state.counts[gid] || 0, g.scale);
+              if (canAfford(cost)) {
+                payCost(cost);
+                state.counts[gid] = (state.counts[gid] || 0) + 1;
+                saveState();
+                renderPage();
+              }
+            });
+          });
+        } else if (activeTab === 'research') {
+          const labs = BUILDINGS.filter((b) => b.res === 'science' && isUnlocked(b.req));
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Research Lab</h2>
+            <p class="page-desc">Build Telemetry Labs and Observatories to generate Science, then unlock deep-space technologies.</p>
+            <div class="grid" style="margin-bottom:16px;">
+              ${labs.map((b) => {
+                const cnt = state.counts[b.id] || 0;
+                const cost = getCost(b.baseCost, cnt, b.scale);
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div class="card-title">${b.name} (${cnt})</div>
+                      <button class="btn primary" data-build-sci="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                    </div>
+                    <div class="card-meta">${b.desc} (+${b.rate} Sci/s, ${b.power} kW)</div>
+                    <div class="cost-list">${renderCostHtml(cost)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="grid">
+              ${TECH_TREE.map((t) => {
+                const done = state.tech.includes(t.id);
+                const reqOk = isUnlocked(t.req);
+                const cost = { science: t.sciCost };
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div class="card-title">${t.name}</div>
+                      ${done ? '<span class="rate">RESEARCHED</span>' : `
+                        <button class="btn primary" data-tech="${t.id}" type="button" ${!reqOk || !canAfford(cost) ? 'disabled' : ''}>
+                          ${reqOk ? `${t.sciCost} Sci` : 'Locked'}
+                        </button>
+                      `}
+                    </div>
+                    <div class="card-meta">${t.desc}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          mainContentEl.querySelectorAll('[data-build-sci]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const bid = b.getAttribute('data-build-sci');
+              const bObj = BUILDINGS.find((x) => x.id === bid);
+              const cost = getCost(bObj.baseCost, state.counts[bid] || 0, bObj.scale);
+              if (canAfford(cost)) {
+                payCost(cost);
+                state.counts[bid] = (state.counts[bid] || 0) + 1;
+                saveState();
+                renderPage();
+              }
+            });
+          });
+          mainContentEl.querySelectorAll('[data-tech]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const tid = b.getAttribute('data-tech');
+              const t = TECH_TREE.find((x) => x.id === tid);
+              if (t && !state.tech.includes(tid) && isUnlocked(t.req) && canAfford({ science: t.sciCost })) {
+                payCost({ science: t.sciCost });
+                state.tech.push(tid);
+                showToast(`Researched ${t.name}`);
+                saveState();
+                renderPage();
+              }
+            });
+          });
+        } else if (activeTab === 'planets') {
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Solar System Expeditions</h2>
+            <p class="page-desc">Launch missions to celestial bodies to unlock unique planetary resources like Lunar Helium-3, Venusian Methane, and Titan Ethane.</p>
+            <div class="grid">
+              ${PLANETS.map((p) => {
+                const done = state.unlocked.includes(p.id);
+                const techOk = isUnlocked(p.reqTech);
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <div class="card-title">${p.name}</div>
+                        <div class="card-meta">Distance: ${p.dist}</div>
+                      </div>
+                      ${done ? '<span class="rate">COLONIZED</span>' : `
+                        <button class="btn primary" data-planet="${p.id}" type="button" ${!techOk || !canAfford(p.cost) ? 'disabled' : ''}>
+                          ${techOk ? 'Launch' : 'Needs Tech'}
+                        </button>
+                      `}
+                    </div>
+                    <div class="card-meta">${p.desc}</div>
+                    ${done ? '' : `<div class="cost-list">${renderCostHtml(p.cost)}</div>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          mainContentEl.querySelectorAll('[data-planet]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const pid = b.getAttribute('data-planet');
+              const p = PLANETS.find((x) => x.id === pid);
+              if (p && !state.unlocked.includes(pid) && isUnlocked(p.reqTech) && canAfford(p.cost)) {
+                payCost(p.cost);
+                state.unlocked.push(pid);
+                showToast(`Expedition Arrived: ${p.name}!`);
+                saveState();
+                renderPage();
+              }
+            });
+          });
+        } else if (activeTab === 'wonders') {
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Megastructures &amp; Wonders</h2>
+            <p class="page-desc">Long-term engineering projects that permanently transform your Solar System civilization.</p>
+            <div class="grid">
+              ${WONDERS.map((w) => {
+                const done = state.wonders.includes(w.id);
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div class="card-title">${w.name}</div>
+                      ${done ? '<span class="rate">CONSTRUCTED</span>' : `
+                        <button class="btn primary" data-wonder="${w.id}" type="button" ${!canAfford(w.cost) ? 'disabled' : ''}>Construct</button>
+                      `}
+                    </div>
+                    <div class="card-meta">${w.desc}</div>
+                    ${done ? '' : `<div class="cost-list">${renderCostHtml(w.cost)}</div>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          mainContentEl.querySelectorAll('[data-wonder]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const wid = b.getAttribute('data-wonder');
+              const w = WONDERS.find((x) => x.id === wid);
+              if (w && !state.wonders.includes(wid) && canAfford(w.cost)) {
+                payCost(w.cost);
+                state.wonders.push(wid);
+                showToast(`Wonder Built: ${w.name}!`);
+                saveState();
+                renderPage();
+              }
+            });
+          });
+        } else if (activeTab === 'achievements') {
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Achievements (${state.achievements.length}/${ACHIEVEMENTS.length})</h2>
+            <p class="page-desc">Milestones across your multi-week journey through the Solar System.</p>
+            <table>
+              <thead><tr><th>Achievement</th><th>Requirement</th><th>Status</th></tr></thead>
+              <tbody>
+                ${ACHIEVEMENTS.map((a) => {
+                  const ok = state.achievements.includes(a.id);
+                  return `<tr><td><strong>${a.name}</strong></td><td>${a.desc}</td><td style="color:${ok ? 'var(--green)' : 'var(--muted)'}">${ok ? 'Unlocked' : 'Locked'}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+        } else if (activeTab === 'settings') {
+          mainContentEl.innerHTML = `
+            <h2 class="page-title">Settings &amp; Save Management</h2>
+            <p class="page-desc">Export your save before pushing updates on GitHub so you can import your progress anytime.</p>
+            <div class="card" style="margin-bottom:12px;">
+              <div class="card-title">Export / Import Save</div>
+              <textarea id="saveBox" rows="4">${JSON.stringify(state)}</textarea>
+              <div class="btn-row">
+                <button class="btn primary" id="copySaveBtn" type="button">Copy Save</button>
+                <button class="btn" id="importSaveBtn" type="button">Import Save</button>
+                <button class="btn danger" id="hardResetBtn" type="button">Hard Reset</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">System Override Terminal</div>
+              <div class="card-meta">Authorized personnel can enter an access code below.</div>
+              <div class="btn-row">
+                <input type="password" id="settingsCodeInput" placeholder="Enter access code..." style="max-width:220px;" />
+                <button class="btn" id="settingsCodeBtn" type="button">Submit</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('copySaveBtn').addEventListener('click', () => {
+            const box = document.getElementById('saveBox');
+            box.select();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(box.value).then(() => showToast('Save copied!'));
+              } else {
+                document.execCommand('copy');
+                showToast('Save copied!');
+              }
+            } catch (_) {
+              document.execCommand('copy');
+              showToast('Save copied!');
+            }
+          });
+          document.getElementById('importSaveBtn').addEventListener('click', () => {
+            try {
+              const parsed = JSON.parse(document.getElementById('saveBox').value.trim());
+              if (!parsed || !parsed.res) { showToast('Invalid save.'); return; }
+              state = { ...createDefaultState(), ...parsed };
+              saveState();
+              renderNav();
+              renderPage();
+              showToast('Save imported!');
+            } catch (_) {
+              showToast('Invalid JSON save.');
+            }
+          });
+          document.getElementById('hardResetBtn').addEventListener('click', () => {
+            state = createDefaultState();
+            saveState();
+            renderNav();
+            renderPage();
+            showToast('Game reset.');
+          });
+          document.getElementById('settingsCodeBtn').addEventListener('click', () => {
+            const val = document.getElementById('settingsCodeInput').value.trim();
+            if (val === ADMIN_CODE) {
+              state.adminUnlocked = true;
+              saveState();
+              renderNav();
+              activeTab = 'admin';
+              renderNav();
+              renderPage();
+              showToast('Admin Panel Unlocked.');
+            } else {
+              showToast('Access Denied.');
+            }
+          });
+        } else if (activeTab === 'admin' && state.adminUnlocked) {
+          mainContentEl.innerHTML = `
+            <h2 class="page-title" style="color:var(--amber);">Secret Admin Panel (Code 6767)</h2>
+            <p class="page-desc">Developer &amp; testing controls for your GitHub build.</p>
+            <div class="grid">
+              <div class="card">
+                <div class="card-title">Resource Injection</div>
+                <div class="btn-row">
+                  <button class="btn amber" id="admFill" type="button">Fill All Storage</button>
+                  <button class="btn amber" id="admSci" type="button">+5,000 Science</button>
+                  <button class="btn amber" id="admCap" type="button">10x All Storage Caps</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">Time &amp; Unlocks</div>
+                <div class="btn-row">
+                  <button class="btn primary" id="admHour" type="button">Warp +1 Hour</button>
+                  <button class="btn primary" id="admDay" type="button">Warp +1 Day</button>
+                  <button class="btn primary" id="admUnlockAll" type="button">Unlock All Tech &amp; Planets</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">Security</div>
+                <div class="btn-row">
+                  <button class="btn danger" id="admLock" type="button">Lock &amp; Hide Admin Panel</button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.getElementById('admFill').addEventListener('click', () => {
+            RESOURCES.forEach((r) => { state.res[r.id] = state.caps[r.id]; });
+            saveState();
+            showToast('All storage filled.');
+          });
+          document.getElementById('admSci').addEventListener('click', () => {
+            state.res.science += 5000;
+            saveState();
+            updateTopbar();
+            showToast('+5,000 Science added.');
+          });
+          document.getElementById('admCap').addEventListener('click', () => {
+            RESOURCES.forEach((r) => { state.caps[r.id] *= 10; });
+            saveState();
+            showToast('Storage caps multiplied by 10x.');
+          });
+          document.getElementById('admHour').addEventListener('click', () => {
+            stepSim(3600);
+            saveState();
+            updateTopbar();
+            showToast('Simulated +1 Hour.');
+          });
+          document.getElementById('admDay').addEventListener('click', () => {
+            stepSim(86400);
+            saveState();
+            updateTopbar();
+            showToast('Simulated +1 Day.');
+          });
+          document.getElementById('admUnlockAll').addEventListener('click', () => {
+            PLANETS.forEach((p) => { if (!state.unlocked.includes(p.id)) state.unlocked.push(p.id); });
+            TECH_TREE.forEach((t) => { if (!state.tech.includes(t.id)) state.tech.push(t.id); });
+            saveState();
+            showToast('All Planets & Tech unlocked.');
+          });
+          document.getElementById('admLock').addEventListener('click', () => {
+            state.adminUnlocked = false;
+            activeTab = 'resources';
+            saveState();
+            renderNav();
+            renderPage();
+            showToast('Admin Panel hidden.');
+          });
+        }
+      }
+
+      // Live lightweight DOM update for bars without wiping scroll/buttons
+      function refreshResourceBars() {
+        if (activeTab !== 'resources') return;
+        RESOURCES.forEach((r) => {
+          const bar = mainContentEl.querySelector(`[data-res-bar="${r.id}"]`);
+          if (!bar) return;
+          const card = bar.closest('.card');
+          const amt = state.res[r.id] || 0;
+          const cap = state.caps[r.id] || r.baseCap;
+          const pct = Math.min(100, (amt / cap) * 100);
+          bar.style.width = `${pct}%`;
+          const nums = card.querySelector('.res-nums');
+          if (nums) nums.innerHTML = `<strong>${fmt(amt)} / ${fmt(cap)}</strong><span>${Math.round(pct)}%</span>`;
+        });
+      }
+
+      function loop(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min((now - lastTime) / 1000, 0.25);
+        lastTime = now;
+
+        stepSim(dt);
+        updateTopbar();
+        refreshResourceBars();
+
+        uiTimer += dt;
+        if (uiTimer >= 1.2) {
+          uiTimer = 0;
+          if (activeTab === 'resources' || activeTab === 'power' || activeTab === 'research' || activeTab === 'planets' || activeTab === 'wonders') {
+            // Update disabled states smoothly
+            mainContentEl.querySelectorAll('[data-build]').forEach((btn) => {
+              const bObj = BUILDINGS.find((x) => x.id === btn.getAttribute('data-build'));
+              if (bObj) btn.disabled = !canAfford(getCost(bObj.baseCost, state.counts[bObj.id] || 0, bObj.scale));
+            });
+          }
+        }
+
+        autoSaveTimer += dt;
+        if (autoSaveTimer >= 10) {
+          autoSaveTimer = 0;
+          saveState();
+        }
+
+        window.requestAnimationFrame(loop);
+      }
+
+      // Secret version click trigger (3 clicks opens passcode modal)
+      let verClicks = 0;
+      let verClickTimer = null;
+      document.getElementById('verTrigger').addEventListener('click', () => {
+        verClicks += 1;
+        if (verClickTimer) clearTimeout(verClickTimer);
+        verClickTimer = setTimeout(() => { verClicks = 0; }, 1200);
+        if (verClicks >= 3) {
+          verClicks = 0;
+          passcodeInput.value = '';
+          passcodeModal.classList.add('open');
+          passcodeInput.focus();
+        }
+      });
+
+      document.getElementById('cancelPassBtn').addEventListener('click', () => {
+        passcodeModal.classList.remove('open');
+      });
+
+      document.getElementById('submitPassBtn').addEventListener('click', () => {
+        if (passcodeInput.value.trim() === ADMIN_CODE) {
+          state.adminUnlocked = true;
+          passcodeModal.classList.remove('open');
+          activeTab = 'admin';
+          saveState();
+          renderNav();
+          renderPage();
+          showToast('Admin Panel Unlocked.');
+        } else {
+          showToast('Invalid passcode.');
+        }
+      });
+
+      document.getElementById('manualSaveBtn').addEventListener('click', () => {
+        saveState();
+        showToast('Progress saved.');
+      });
+
+      document.getElementById('closeOfflineBtn').addEventListener('click', () => {
+        offlineModal.classList.remove('open');
+      });
+
+      window.onload = function () {
+        if (state.lastSavedAt) {
+          const elapsed = Math.min(86400, Math.max(0, (Date.now() - state.lastSavedAt) / 1000));
+          if (elapsed > 30) {
+            const beforeSci = state.res.science;
+            stepSim(elapsed * 0.75);
+            const sciGain = state.res.science - beforeSci;
+            if (sciGain > 0.5) {
+              offlineText.textContent = `While away for ${Math.round(elapsed / 60)} minutes, your outposts generated +${fmt(sciGain)} Science and continued filling resource depots.`;
+              offlineModal.classList.add('open');
+            }
+          }
+        }
+        renderNav();
+        renderPage();
+        updateTopbar();
+        window.requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
