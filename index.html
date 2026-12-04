@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXO-GENESIS v2.0 — Interstellar Extraction &amp; Conquest</title>
+  <title>EXO-GENESIS v2.1 — Interstellar Extraction &amp; Conquest</title>
   <style>
     :root {
       --bg: #0f1218;
@@ -298,7 +298,7 @@
       </div>
       <div class="sidebar-footer">
         <span id="saveStatus">Auto-save ready</span>
-        <span class="ver-link" id="verTrigger" title="Build version">v2.0.0</span>
+        <span class="ver-link" id="verTrigger" title="Build version">v2.1.0</span>
       </div>
     </aside>
 
@@ -348,14 +348,14 @@
       'use strict';
 
       /* =========================================================================
-       *  EXO-GENESIS v2.0 — MODULAR REGISTRIES FOR GITHUB UPDATES
+       *  EXO-GENESIS v2.1 — MODULAR REGISTRIES FOR GITHUB UPDATES
        *  Add new materials, machines, ships, enemy sectors, or wonders below.
        * ========================================================================= */
 
       const ADMIN_CODE = '6767';
       const STORAGE_KEY = 'exo_genesis_save_v1';
+      const MAX_SAFE_NUM = 1e100; // Prevents Infinity -> JSON null corruption
 
-      // 1. 14 PLANETARY & INTERSTELLAR MATERIALS
       const RESOURCES = [
         { id: 'iron', name: 'Iron Ore', origin: 'Earth / Asteroids', baseCap: 100, desc: 'Structural backbone for orbital frames and ships.', unlockedBy: null },
         { id: 'silicates', name: 'Silicates', origin: 'Earth / Lunar Crust', baseCap: 100, desc: 'Refined into solar wafers, optics, and heat shields.', unlockedBy: null },
@@ -373,7 +373,6 @@
         { id: 'neutronium', name: 'Neutronium', origin: 'Vela Pulsar Remnant', baseCap: 15, desc: 'Ultra-dense degenerate matter for Galactic Nexus.', unlockedBy: 'sys_vela' }
       ];
 
-      // 2. EXTRACTORS & REFINERIES
       const BUILDINGS = [
         { id: 'iron_drill', res: 'iron', name: 'Core Bore Drill', rate: 0.16, power: -2, baseCost: { iron: 22 }, scale: 1.22, req: null, desc: 'Extracts raw Iron Ore from crust deposits.' },
         { id: 'iron_smelter', res: 'iron', name: 'Orbital Mass Driver', rate: 1.4, power: -18, baseCost: { iron: 420, silicates: 280 }, scale: 1.24, req: 'tech_orbital_ops', desc: 'Launches bulk refined iron into staging orbit.' },
@@ -399,7 +398,6 @@
         { id: 'neut_forge', res: 'neutronium', name: 'Pulsar Core Extractor', rate: 0.01, power: -140, baseCost: { iron: 120000, dark_plasma: 220, antimatter: 160 }, scale: 1.3, req: 'sys_vela', desc: 'Stabilizes neutron-degenerate matter.' }
       ];
 
-      // 3. POWER GENERATORS
       const GENERATORS = [
         { id: 'solar_panel', name: 'Photovoltaic Array', power: 5, baseCost: { iron: 24, silicates: 24 }, scale: 1.2, req: null, desc: '+5 kW clean solar power.' },
         { id: 'rtg_unit', name: 'Plutonium RTG', power: 16, baseCost: { iron: 240, silicates: 180 }, scale: 1.22, req: 'tech_rtg', desc: '+16 kW steady radioisotope power.' },
@@ -409,13 +407,12 @@
         { id: 'zpe_tap', name: 'Zero-Point Vacuum Tap', power: 950, baseCost: { iron: 75000, dark_plasma: 180, neutronium: 12 }, scale: 1.3, req: 'sys_vela', desc: '+950 kW exotic quantum energy.' }
       ];
 
-      // 4. EXPANDED RESEARCH TREE (14 Technologies)
       const TECH_TREE = [
         { id: 'tech_storage', name: 'Compressed Bulkheads', sciCost: 45, desc: 'Increases storage upgrade multiplier to 2.25x.', req: null },
         { id: 'tech_orbital_ops', name: 'Orbital Logistics', sciCost: 240, desc: 'Unlocks Mass Drivers, Wafer Refineries & Luna.', req: null },
         { id: 'tech_rtg', name: 'Radioisotope Thermoelectrics', sciCost: 420, desc: 'Unlocks Plutonium RTGs & Mars expedition.', req: null },
         { id: 'tech_fleet_1', name: 'Orbital Shipyard & Corvettes', sciCost: 650, desc: 'Unlocks Fleet & Conquest tab + Scout Corvettes.', req: 'tech_orbital_ops' },
-        { id: 'tech_efficiency', name: 'Closed-Loop Metallurgy', sciCost: 950, desc: '+25% global resource extraction speed.', req: 'tech_orbital_ops' },
+        { id: 'tech_efficiency', name: 'Closed-Loop Metallurgy', sciCost: 950, desc: '+25% total resource extraction speed.', req: 'tech_orbital_ops' },
         { id: 'tech_fusion', name: 'Aneutronic Fusion', sciCost: 2200, desc: 'Unlocks Helium-3 Fusion Cores (+55 kW).', req: 'planet_moon' },
         { id: 'tech_tactics', name: 'Fleet Targeting Tactics', sciCost: 3100, desc: '+30% total Fleet Combat Power.', req: 'tech_fleet_1' },
         { id: 'tech_aerostat', name: 'Sulfuric-Proof Aerostats', sciCost: 4600, desc: 'Unlocks buoyant cloud platforms on Venus.', req: 'tech_orbital_ops' },
@@ -427,7 +424,6 @@
         { id: 'tech_neutron', name: 'Degenerate Matter Forge', sciCost: 190000, desc: 'Unlocks Vela Pulsar & +50% global extraction.', req: 'sys_sirius' }
       ];
 
-      // 5. SOL SYSTEM PLANETS
       const PLANETS = [
         { id: 'planet_moon', name: 'Luna (The Moon)', dist: '384,400 km', cost: { iron: 800, silicates: 650 }, reqTech: 'tech_orbital_ops', desc: 'Unlocks Helium-3 harvesting & Deep-Space Observatories.' },
         { id: 'planet_mars', name: 'Mars Polar Caps', dist: '225M km', cost: { iron: 2400, silicates: 1800, helium3: 180 }, reqTech: 'tech_rtg', desc: 'Unlocks Water Ice subsurface melters.' },
@@ -437,7 +433,6 @@
         { id: 'planet_uranus', name: 'Uranus Ice Plumes', dist: '2.9B km', cost: { iron: 28000, metallic_h: 700, titan_ethane: 800 }, reqTech: 'tech_jovian', desc: 'Unlocks Cryo-Ammonia collectors.' }
       ];
 
-      // 6. NEW STAR SYSTEMS (Interstellar Expansion)
       const STAR_SYSTEMS = [
         { id: 'sys_alpha_centauri', name: 'Alpha Centauri (4.37 ly)', cost: { iron: 48000, helium3: 2400, antimatter: 120 }, reqTech: 'tech_warp', desc: 'Unlocks Proxima b Deuterium & Quantum Relay Arrays.' },
         { id: 'sys_barnard', name: 'Barnard\'s Star (5.96 ly)', cost: { iron: 85000, deuterium: 600, antimatter: 260 }, reqTech: 'tech_warp', reqConquest: 'sector_proxima', desc: 'Requires conquering Proxima Sentinels. Unlocks Beryllium Alloy.' },
@@ -445,7 +440,6 @@
         { id: 'sys_vela', name: 'Vela Pulsar (936 ly)', cost: { iron: 360000, dark_plasma: 800, antimatter: 1400 }, reqTech: 'tech_neutron', reqConquest: 'sector_sirius', desc: 'Requires conquering Sirius Armada. Unlocks Neutronium.' }
       ];
 
-      // 7. FLEET SHIPS & HOSTILE PLANETARY SECTORS (Armies & Conquest!)
       const SHIPS = [
         { id: 'corvette', name: 'Scout Corvette', power: 18, baseCost: { iron: 350, silicates: 220 }, scale: 1.15, req: 'tech_fleet_1', desc: 'Fast light patrol craft (+18 Fleet Power).' },
         { id: 'frigate', name: 'Railgun Frigate', power: 65, baseCost: { iron: 1400, helium3: 120, water_ice: 180 }, scale: 1.16, req: 'planet_mars', desc: 'Kinetic broadside warship (+65 Fleet Power).' },
@@ -455,16 +449,15 @@
       ];
 
       const SECTORS = [
-        { id: 'sector_mars_rogues', name: 'Mars Syndicate Outpost', defense: 90, req: 'tech_fleet_1', rewardDesc: '+10% Global Output & 600 Iron / 300 Sci', loot: { iron: 600, science: 300 } },
-        { id: 'sector_venus_hive', name: 'Venusian Drone Swarm', defense: 380, req: 'planet_venus', rewardDesc: '+10% Global Output & 450 Venus Methane / 1,200 Sci', loot: { venus_methane: 450, science: 1200 } },
+        { id: 'sector_mars_rogues', name: 'Mars Syndicate Outpost', defense: 90, req: 'tech_fleet_1', rewardDesc: '+15% Global Output & 600 Iron / 300 Sci', loot: { iron: 600, science: 300 } },
+        { id: 'sector_venus_hive', name: 'Venusian Drone Swarm', defense: 380, req: 'planet_venus', rewardDesc: '+15% Global Output & 450 Venus Methane / 1,200 Sci', loot: { venus_methane: 450, science: 1200 } },
         { id: 'sector_titan_guard', name: 'Titan Cryo-Leviathans', defense: 1400, req: 'planet_titan', rewardDesc: '+15% Global Output & 600 Titan Ethane / 4,000 Sci', loot: { titan_ethane: 600, science: 4000 } },
-        { id: 'sector_proxima', name: 'Proxima Centauri Sentinels', defense: 4500, req: 'sys_alpha_centauri', rewardDesc: 'Unlocks Barnard\'s Star & +20% Output', loot: { deuterium: 500, science: 12000 } },
-        { id: 'sector_barnard', name: 'Barnard Belt Raiders', defense: 14000, req: 'sys_barnard', rewardDesc: 'Unlocks Sirius Binary & +25% Output', loot: { beryllium: 600, science: 28000 } },
-        { id: 'sector_sirius', name: 'Sirius Crimson Armada', defense: 42000, req: 'sys_sirius', rewardDesc: 'Unlocks Vela Pulsar & +35% Output', loot: { dark_plasma: 500, science: 65000 } },
-        { id: 'sector_vela', name: 'Vela Pulsar Guardians', defense: 120000, req: 'sys_vela', rewardDesc: 'Final Galactic Dominance & +50% Output', loot: { neutronium: 30, science: 150000 } }
+        { id: 'sector_proxima', name: 'Proxima Centauri Sentinels', defense: 4500, req: 'sys_alpha_centauri', rewardDesc: 'Unlocks Barnard\'s Star & +15% Output', loot: { deuterium: 500, science: 12000 } },
+        { id: 'sector_barnard', name: 'Barnard Belt Raiders', defense: 14000, req: 'sys_barnard', rewardDesc: 'Unlocks Sirius Binary & +15% Output', loot: { beryllium: 600, science: 28000 } },
+        { id: 'sector_sirius', name: 'Sirius Crimson Armada', defense: 42000, req: 'sys_sirius', rewardDesc: 'Unlocks Vela Pulsar & +15% Output', loot: { dark_plasma: 500, science: 65000 } },
+        { id: 'sector_vela', name: 'Vela Pulsar Guardians', defense: 120000, req: 'sys_vela', rewardDesc: 'Final Galactic Dominance & +15% Output', loot: { neutronium: 30, science: 150000 } }
       ];
 
-      // 8. 6 WONDERS
       const WONDERS = [
         { id: 'w_elevator', name: 'Orbital Skyhook Elevator', cost: { iron: 45000, silicates: 35000 }, desc: '+30% all resource extraction.' },
         { id: 'w_venus_city', name: 'Havoc Cloud Metropolis', cost: { iron: 120000, venus_methane: 8000, sulfuric: 10000 }, desc: '+40% Science output.' },
@@ -474,7 +467,6 @@
         { id: 'w_nexus', name: 'Galactic Neutronium Nexus', cost: { iron: 2500000, dark_plasma: 15000, neutronium: 450 }, desc: 'Ultimate victory megastructure (+200% all output).' }
       ];
 
-      // 9. 12 ACHIEVEMENTS
       const ACHIEVEMENTS = [
         { id: 'a1', name: 'First Ignition', desc: 'Reach 100 Iron Ore.', check: (s) => s.res.iron >= 100 },
         { id: 'a2', name: 'Lunar Footprint', desc: 'Colonize Luna.', check: (s) => s.unlocked.includes('planet_moon') },
@@ -524,25 +516,66 @@
         };
       }
 
+      // Sanitizes loaded/imported state and recovers from JSON-serialized Infinity (null)
+      function sanitizeState(parsed) {
+        const def = createDefaultState();
+        if (!parsed || typeof parsed !== 'object') return def;
+
+        const next = {
+          ...def,
+          ...parsed,
+          res: { ...def.res },
+          caps: { ...def.caps },
+          counts: { ...def.counts },
+          ships: { ...def.ships },
+          unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked.slice() : [],
+          tech: Array.isArray(parsed.tech) ? parsed.tech.slice() : [],
+          conquered: Array.isArray(parsed.conquered) ? parsed.conquered.slice() : [],
+          wonders: Array.isArray(parsed.wonders) ? parsed.wonders.slice() : [],
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements.slice() : [],
+          adminUnlocked: Boolean(parsed.adminUnlocked),
+          playSeconds: Number.isFinite(parsed.playSeconds) && parsed.playSeconds >= 0 ? parsed.playSeconds : 0,
+          lastSavedAt: Number.isFinite(parsed.lastSavedAt) ? parsed.lastSavedAt : Date.now()
+        };
+
+        const rawSci = parsed.res && parsed.res.science;
+        next.res.science = (rawSci === null) ? 1e15 : (Number.isFinite(rawSci) && rawSci >= 0 ? Math.min(MAX_SAFE_NUM, rawSci) : 0);
+
+        RESOURCES.forEach((r) => {
+          const rawCap = parsed.caps ? parsed.caps[r.id] : undefined;
+          const rawRes = parsed.res ? parsed.res[r.id] : undefined;
+
+          // Recover null from JSON.stringify(Infinity) back to massive finite cap (1e15)
+          let cap = r.baseCap;
+          if (rawCap === null) cap = 1e15;
+          else if (Number.isFinite(rawCap) && rawCap >= r.baseCap) cap = Math.min(MAX_SAFE_NUM, rawCap);
+
+          let amt = def.res[r.id];
+          if (rawRes === null) amt = cap;
+          else if (Number.isFinite(rawRes) && rawRes >= 0) amt = Math.min(cap, rawRes);
+
+          next.caps[r.id] = cap;
+          next.res[r.id] = amt;
+        });
+
+        Object.keys(def.counts).forEach((k) => {
+          const v = parsed.counts ? parsed.counts[k] : undefined;
+          next.counts[k] = Number.isFinite(v) && v >= 0 ? Math.floor(v) : def.counts[k];
+        });
+
+        Object.keys(def.ships).forEach((k) => {
+          const v = parsed.ships ? parsed.ships[k] : undefined;
+          next.ships[k] = Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+        });
+
+        return next;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return createDefaultState();
-          const parsed = JSON.parse(raw);
-          const def = createDefaultState();
-          return {
-            ...def,
-            ...parsed,
-            res: { ...def.res, ...(parsed.res || {}) },
-            caps: { ...def.caps, ...(parsed.caps || {}) },
-            counts: { ...def.counts, ...(parsed.counts || {}) },
-            ships: { ...def.ships, ...(parsed.ships || {}) },
-            unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : [],
-            tech: Array.isArray(parsed.tech) ? parsed.tech : [],
-            conquered: Array.isArray(parsed.conquered) ? parsed.conquered : [],
-            wonders: Array.isArray(parsed.wonders) ? parsed.wonders : [],
-            achievements: Array.isArray(parsed.achievements) ? parsed.achievements : []
-          };
+          return sanitizeState(JSON.parse(raw));
         } catch (_) {
           return createDefaultState();
         }
@@ -586,6 +619,9 @@
       }
 
       function fmt(n) {
+        if (!Number.isFinite(n)) return 'MAX';
+        if (n >= 1e12) return n.toExponential(2);
+        if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
         if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
         if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
         return n >= 100 ? Math.floor(n).toLocaleString() : n.toFixed(1);
@@ -599,22 +635,24 @@
       function getCost(baseCost, count, scale) {
         const out = {};
         const mult = Math.pow(scale, count);
-        for (const k in baseCost) out[k] = Math.ceil(baseCost[k] * mult);
+        for (const k in baseCost) {
+          out[k] = Math.min(MAX_SAFE_NUM, Math.ceil(baseCost[k] * mult));
+        }
         return out;
       }
 
       function canAfford(cost) {
         for (const k in cost) {
           const have = k === 'science' ? state.res.science : (state.res[k] || 0);
-          if (have < cost[k]) return false;
+          if (!Number.isFinite(have) || !Number.isFinite(cost[k]) || have < cost[k]) return false;
         }
         return true;
       }
 
       function payCost(cost) {
         for (const k in cost) {
-          if (k === 'science') state.res.science -= cost[k];
-          else state.res[k] -= cost[k];
+          if (k === 'science') state.res.science = Math.max(0, state.res.science - cost[k]);
+          else state.res[k] = Math.max(0, state.res[k] - cost[k]);
         }
       }
 
@@ -672,7 +710,7 @@
       function stepSim(dt) {
         state.playSeconds += dt;
         const rates = calcRates();
-        state.res.science += rates.science * dt;
+        state.res.science = Math.min(MAX_SAFE_NUM, state.res.science + rates.science * dt);
         RESOURCES.forEach((r) => {
           if (isUnlocked(r.unlockedBy)) {
             const cap = state.caps[r.id] || r.baseCap;
@@ -748,7 +786,7 @@
               ${unlockedRes.map((r) => {
                 const amt = state.res[r.id] || 0;
                 const cap = state.caps[r.id] || r.baseCap;
-                const pct = Math.min(100, (amt / cap) * 100);
+                const pct = cap > 0 ? Math.min(100, (amt / cap) * 100) : 0;
                 const rate = rates[r.id] || 0;
                 const storageCost = { [r.id]: Math.round(cap * 0.8) };
                 const builders = BUILDINGS.filter((b) => b.res === r.id && isUnlocked(b.req));
@@ -771,7 +809,7 @@
                     </div>
                     <div class="btn-row">
                       <button class="btn" data-mine="${r.id}" type="button">+1 Manual</button>
-                      <button class="btn" data-upgrade-cap="${r.id}" type="button" ${!canAfford(storageCost) ? 'disabled' : ''}>
+                      <button class="btn" data-upgrade-cap="${r.id}" type="button" ${cap >= 1e30 || !canAfford(storageCost) ? 'disabled' : ''}>
                         2x Storage (${fmt(storageCost[r.id])})
                       </button>
                     </div>
@@ -784,7 +822,7 @@
                             <span style="font-size:12.5px; font-weight:700;">${b.name} (${cnt})</span>
                             <button class="btn primary" data-build="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
                           </div>
-                          <div class="cost-list">${renderCostHtml(cost)} &middot; ${b.power} kW</div>
+                          <div class="cost-list" data-cost-build="${b.id}">${renderCostHtml(cost)} &middot; ${b.power} kW</div>
                         </div>
                       `;
                     }).join('')}
@@ -798,6 +836,7 @@
             b.addEventListener('click', () => {
               const id = b.getAttribute('data-mine');
               state.res[id] = Math.min(state.caps[id], (state.res[id] || 0) + 1);
+              saveState();
               renderPage();
             });
           });
@@ -806,10 +845,10 @@
               const id = b.getAttribute('data-upgrade-cap');
               const cap = state.caps[id];
               const cost = { [id]: Math.round(cap * 0.8) };
-              if (canAfford(cost)) {
+              if (cap < 1e30 && canAfford(cost)) {
                 payCost(cost);
                 const mult = state.tech.includes('tech_storage') ? 2.25 : 2.0;
-                state.caps[id] = Math.round(cap * mult);
+                state.caps[id] = Math.min(MAX_SAFE_NUM, Math.round(cap * mult));
                 saveState();
                 renderPage();
               }
@@ -1097,7 +1136,6 @@
                 }
                 showToast(`Victory! Conquered ${sec.name}!`);
               } else {
-                // Lose ~20% of corvettes/frigates on defeat
                 SHIPS.forEach((sh) => {
                   if (state.ships[sh.id] > 0) {
                     state.ships[sh.id] = Math.max(0, Math.floor(state.ships[sh.id] * 0.8));
@@ -1200,7 +1238,7 @@
             try {
               const parsed = JSON.parse(document.getElementById('saveBox').value.trim());
               if (!parsed || !parsed.res) { showToast('Invalid save.'); return; }
-              state = { ...createDefaultState(), ...parsed };
+              state = sanitizeState(parsed);
               saveState();
               renderNav();
               renderPage();
@@ -1235,11 +1273,12 @@
             <p class="page-desc">Developer &amp; testing controls for your GitHub build.</p>
             <div class="grid">
               <div class="card">
-                <div class="card-title">Resource Injection</div>
+                <div class="card-title">Resource &amp; Storage Injection</div>
                 <div class="btn-row">
                   <button class="btn amber" id="admFill" type="button">Fill All Storage</button>
                   <button class="btn amber" id="admSci" type="button">+25,000 Science</button>
                   <button class="btn amber" id="admCap" type="button">10x All Storage Caps</button>
+                  <button class="btn amber" id="admInfCap" type="button">Set Massive Storage (1e15)</button>
                 </div>
               </div>
               <div class="card">
@@ -1265,15 +1304,22 @@
             showToast('All storage filled.');
           });
           document.getElementById('admSci').addEventListener('click', () => {
-            state.res.science += 25000;
+            state.res.science = Math.min(MAX_SAFE_NUM, state.res.science + 25000);
             saveState();
             updateTopbar();
             showToast('+25,000 Science added.');
           });
           document.getElementById('admCap').addEventListener('click', () => {
-            RESOURCES.forEach((r) => { state.caps[r.id] *= 10; });
+            RESOURCES.forEach((r) => {
+              state.caps[r.id] = Math.min(1e30, Math.round(state.caps[r.id] * 10));
+            });
             saveState();
-            showToast('Storage caps 10x.');
+            showToast('Storage caps 10x (safe limit 1e30).');
+          });
+          document.getElementById('admInfCap').addEventListener('click', () => {
+            RESOURCES.forEach((r) => { state.caps[r.id] = 1e15; });
+            saveState();
+            showToast('Storage set to 1e15 (save-safe).');
           });
           document.getElementById('admHour').addEventListener('click', () => {
             stepSim(3600);
@@ -1311,19 +1357,67 @@
         }
       }
 
-      function refreshResourceBars() {
-        if (activeTab !== 'resources') return;
-        RESOURCES.forEach((r) => {
-          const bar = mainContentEl.querySelector(`[data-res-bar="${r.id}"]`);
-          if (!bar) return;
-          const card = bar.closest('.card');
-          const amt = state.res[r.id] || 0;
-          const cap = state.caps[r.id] || r.baseCap;
-          const pct = Math.min(100, (amt / cap) * 100);
-          bar.style.width = `${pct}%`;
-          const nums = card.querySelector('.res-nums');
-          if (nums) nums.innerHTML = `<strong>${fmt(amt)} / ${fmt(cap)}</strong><span>${Math.round(pct)}%</span>`;
-        });
+      // Live lightweight DOM update for bars AND button disabled states without losing focus/scroll
+      function refreshDynamicControls() {
+        if (activeTab === 'resources') {
+          RESOURCES.forEach((r) => {
+            const bar = mainContentEl.querySelector(`[data-res-bar="${r.id}"]`);
+            if (!bar) return;
+            const card = bar.closest('.card');
+            const amt = state.res[r.id] || 0;
+            const cap = state.caps[r.id] || r.baseCap;
+            const pct = cap > 0 ? Math.min(100, (amt / cap) * 100) : 0;
+            bar.style.width = `${pct}%`;
+            const nums = card.querySelector('.res-nums');
+            if (nums) nums.innerHTML = `<strong>${fmt(amt)} / ${fmt(cap)}</strong><span>${Math.round(pct)}%</span>`;
+
+            const capBtn = card.querySelector(`[data-upgrade-cap="${r.id}"]`);
+            if (capBtn) capBtn.disabled = cap >= 1e30 || !canAfford({ [r.id]: Math.round(cap * 0.8) });
+          });
+          mainContentEl.querySelectorAll('[data-build]').forEach((btn) => {
+            const bObj = BUILDINGS.find((x) => x.id === btn.getAttribute('data-build'));
+            if (bObj) {
+              const cost = getCost(bObj.baseCost, state.counts[bObj.id] || 0, bObj.scale);
+              btn.disabled = !canAfford(cost);
+              const costEl = mainContentEl.querySelector(`[data-cost-build="${bObj.id}"]`);
+              if (costEl) costEl.innerHTML = `${renderCostHtml(cost)} &middot; ${bObj.power} kW`;
+            }
+          });
+        } else if (activeTab === 'power') {
+          mainContentEl.querySelectorAll('[data-gen]').forEach((btn) => {
+            const g = GENERATORS.find((x) => x.id === btn.getAttribute('data-gen'));
+            if (g) btn.disabled = !canAfford(getCost(g.baseCost, state.counts[g.id] || 0, g.scale));
+          });
+        } else if (activeTab === 'research') {
+          mainContentEl.querySelectorAll('[data-build-sci]').forEach((btn) => {
+            const b = BUILDINGS.find((x) => x.id === btn.getAttribute('data-build-sci'));
+            if (b) btn.disabled = !canAfford(getCost(b.baseCost, state.counts[b.id] || 0, b.scale));
+          });
+          mainContentEl.querySelectorAll('[data-tech]').forEach((btn) => {
+            const t = TECH_TREE.find((x) => x.id === btn.getAttribute('data-tech'));
+            if (t) btn.disabled = !isUnlocked(t.req) || !canAfford({ science: t.sciCost });
+          });
+        } else if (activeTab === 'planets') {
+          mainContentEl.querySelectorAll('[data-planet]').forEach((btn) => {
+            const p = PLANETS.find((x) => x.id === btn.getAttribute('data-planet'));
+            if (p) btn.disabled = !isUnlocked(p.reqTech) || !canAfford(p.cost);
+          });
+        } else if (activeTab === 'stars') {
+          mainContentEl.querySelectorAll('[data-star]').forEach((btn) => {
+            const s = STAR_SYSTEMS.find((x) => x.id === btn.getAttribute('data-star'));
+            if (s) btn.disabled = !isUnlocked(s.reqTech) || !isUnlocked(s.reqConquest) || !canAfford(s.cost);
+          });
+        } else if (activeTab === 'fleet') {
+          mainContentEl.querySelectorAll('[data-ship]').forEach((btn) => {
+            const sh = SHIPS.find((x) => x.id === btn.getAttribute('data-ship'));
+            if (sh) btn.disabled = !canAfford(getCost(sh.baseCost, state.ships[sh.id] || 0, sh.scale));
+          });
+        } else if (activeTab === 'wonders') {
+          mainContentEl.querySelectorAll('[data-wonder]').forEach((btn) => {
+            const w = WONDERS.find((x) => x.id === btn.getAttribute('data-wonder'));
+            if (w) btn.disabled = !canAfford(w.cost);
+          });
+        }
       }
 
       function loop(now) {
@@ -1333,17 +1427,11 @@
 
         stepSim(dt);
         updateTopbar();
-        refreshResourceBars();
 
         uiTimer += dt;
-        if (uiTimer >= 1.2) {
+        if (uiTimer >= 0.4) {
           uiTimer = 0;
-          if (activeTab === 'resources') {
-            mainContentEl.querySelectorAll('[data-build]').forEach((btn) => {
-              const bObj = BUILDINGS.find((x) => x.id === btn.getAttribute('data-build'));
-              if (bObj) btn.disabled = !canAfford(getCost(bObj.baseCost, state.counts[bObj.id] || 0, bObj.scale));
-            });
-          }
+          refreshDynamicControls();
         }
 
         autoSaveTimer += dt;
@@ -1395,6 +1483,19 @@
       document.getElementById('closeOfflineBtn').addEventListener('click', () => {
         offlineModal.classList.remove('open');
       });
+
+      window.addEventListener('beforeunload', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) saveState();
+      });
+
+      // Exposed test hook for automated save/load verification
+      window.__EXO_TEST__ = {
+        getState: () => state,
+        sanitizeState,
+        saveState,
+        loadState
+      };
 
       window.onload = function () {
         if (state.lastSavedAt) {
