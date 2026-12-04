@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXO-GENESIS v2.1 — Interstellar Extraction &amp; Conquest</title>
+  <title>EXO-GENESIS v2.1.2 — Interstellar Extraction &amp; Conquest</title>
   <style>
     :root {
       --bg: #0f1218;
@@ -298,7 +298,7 @@
       </div>
       <div class="sidebar-footer">
         <span id="saveStatus">Auto-save ready</span>
-        <span class="ver-link" id="verTrigger" title="Build version">v2.1.0</span>
+        <span class="ver-link" id="verTrigger" title="Build version">v2.1.2</span>
       </div>
     </aside>
 
@@ -348,13 +348,13 @@
       'use strict';
 
       /* =========================================================================
-       *  EXO-GENESIS v2.1 — MODULAR REGISTRIES FOR GITHUB UPDATES
+       *  EXO-GENESIS v2.1.2 — MODULAR REGISTRIES FOR GITHUB UPDATES
        *  Add new materials, machines, ships, enemy sectors, or wonders below.
        * ========================================================================= */
 
       const ADMIN_CODE = '6767';
       const STORAGE_KEY = 'exo_genesis_save_v1';
-      const MAX_SAFE_NUM = 1e100; // Prevents Infinity -> JSON null corruption
+      const MAX_SAFE_NUM = 1e300; // Prevents Infinity -> JSON null corruption
 
       const RESOURCES = [
         { id: 'iron', name: 'Iron Ore', origin: 'Earth / Asteroids', baseCap: 100, desc: 'Structural backbone for orbital frames and ships.', unlockedBy: null },
@@ -539,7 +539,7 @@
         };
 
         const rawSci = parsed.res && parsed.res.science;
-        next.res.science = (rawSci === null) ? 1e15 : (Number.isFinite(rawSci) && rawSci >= 0 ? Math.min(MAX_SAFE_NUM, rawSci) : 0);
+        next.res.science = (rawSci === null) ? 1e250 : (Number.isFinite(rawSci) && rawSci >= 0 ? Math.min(MAX_SAFE_NUM, rawSci) : 0);
 
         RESOURCES.forEach((r) => {
           const rawCap = parsed.caps ? parsed.caps[r.id] : undefined;
@@ -547,7 +547,7 @@
 
           // Recover null from JSON.stringify(Infinity) back to massive finite cap (1e15)
           let cap = r.baseCap;
-          if (rawCap === null) cap = 1e15;
+          if (rawCap === null) cap = 1e250;
           else if (Number.isFinite(rawCap) && rawCap >= r.baseCap) cap = Math.min(MAX_SAFE_NUM, rawCap);
 
           let amt = def.res[r.id];
@@ -809,7 +809,7 @@
                     </div>
                     <div class="btn-row">
                       <button class="btn" data-mine="${r.id}" type="button">+1 Manual</button>
-                      <button class="btn" data-upgrade-cap="${r.id}" type="button" ${cap >= 1e30 || !canAfford(storageCost) ? 'disabled' : ''}>
+                      <button class="btn" data-upgrade-cap="${r.id}" type="button" ${cap >= 1e295 || !canAfford(storageCost) ? 'disabled' : ''}>
                         2x Storage (${fmt(storageCost[r.id])})
                       </button>
                     </div>
@@ -845,7 +845,7 @@
               const id = b.getAttribute('data-upgrade-cap');
               const cap = state.caps[id];
               const cost = { [id]: Math.round(cap * 0.8) };
-              if (cap < 1e30 && canAfford(cost)) {
+              if (cap < 1e295 && canAfford(cost)) {
                 payCost(cost);
                 const mult = state.tech.includes('tech_storage') ? 2.25 : 2.0;
                 state.caps[id] = Math.min(MAX_SAFE_NUM, Math.round(cap * mult));
@@ -1278,7 +1278,7 @@
                   <button class="btn amber" id="admFill" type="button">Fill All Storage</button>
                   <button class="btn amber" id="admSci" type="button">+25,000 Science</button>
                   <button class="btn amber" id="admCap" type="button">10x All Storage Caps</button>
-                  <button class="btn amber" id="admInfCap" type="button">Set Massive Storage (1e15)</button>
+                  <button class="btn amber" id="admInfCap" type="button">Set Massive Storage (1e250)</button>
                 </div>
               </div>
               <div class="card">
@@ -1311,15 +1311,15 @@
           });
           document.getElementById('admCap').addEventListener('click', () => {
             RESOURCES.forEach((r) => {
-              state.caps[r.id] = Math.min(1e30, Math.round(state.caps[r.id] * 10));
+              state.caps[r.id] = Math.min(1e300, state.caps[r.id] * 10);
             });
             saveState();
-            showToast('Storage caps 10x (safe limit 1e30).');
+            showToast('Storage caps 10x (safe limit 1e300).');
           });
           document.getElementById('admInfCap').addEventListener('click', () => {
-            RESOURCES.forEach((r) => { state.caps[r.id] = 1e15; });
+            RESOURCES.forEach((r) => { state.caps[r.id] = 1e250; });
             saveState();
-            showToast('Storage set to 1e15 (save-safe).');
+            showToast('Storage set to 1e250 (save-safe).');
           });
           document.getElementById('admHour').addEventListener('click', () => {
             stepSim(3600);
@@ -1372,7 +1372,7 @@
             if (nums) nums.innerHTML = `<strong>${fmt(amt)} / ${fmt(cap)}</strong><span>${Math.round(pct)}%</span>`;
 
             const capBtn = card.querySelector(`[data-upgrade-cap="${r.id}"]`);
-            if (capBtn) capBtn.disabled = cap >= 1e30 || !canAfford({ [r.id]: Math.round(cap * 0.8) });
+            if (capBtn) capBtn.disabled = cap >= 1e295 || !canAfford({ [r.id]: Math.round(cap * 0.8) });
           });
           mainContentEl.querySelectorAll('[data-build]').forEach((btn) => {
             const bObj = BUILDINGS.find((x) => x.id === btn.getAttribute('data-build'));
