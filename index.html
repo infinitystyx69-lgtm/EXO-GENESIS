@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXO-GENESIS v2.1.2 — Interstellar Extraction &amp; Conquest</title>
+  <title>EXO-GENESIS v2.2.0 — Interstellar Extraction &amp; Conquest</title>
   <style>
     :root {
       --bg: #0f1218;
@@ -152,9 +152,47 @@
     .pill.ok { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
     .pill.warn { color: var(--red); border-color: rgba(248, 113, 113, 0.45); }
 
-    .content { padding: 18px; max-width: 1140px; width: 100%; }
+    .content { padding: 18px; max-width: 1220px; width: 100%; }
     .page-title { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
-    .page-desc { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    .page-desc { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+
+    /* Resource Filter Toolbar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
     .grid {
       display: grid;
@@ -162,14 +200,24 @@
       gap: 12px;
     }
 
+    .grid.compact {
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 9px;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 14px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
+    }
+
+    .grid.compact .card {
+      padding: 10px;
+      gap: 6px;
     }
 
     .card-head {
@@ -179,7 +227,28 @@
       gap: 8px;
     }
 
-    .card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pin-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .pin-btn.pinned { color: var(--amber); }
+
     .card-meta { font-size: 11.5px; color: var(--muted); }
     .rate { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--green); }
 
@@ -195,7 +264,7 @@
     }
     .bar-fill { height: 100%; background: var(--accent); transition: width 0.15s linear; }
 
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
     .btn {
       appearance: none;
@@ -203,7 +272,7 @@
       background: #252f3f;
       color: var(--text);
       border-radius: 6px;
-      padding: 7px 11px;
+      padding: 6px 10px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -219,6 +288,21 @@
     .cost-list { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
     .cost-ok { color: var(--text); }
     .cost-bad { color: var(--red); }
+
+    .gate-box {
+      border: 1px solid var(--border);
+      background: #131822;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gate-box.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.06);
+    }
 
     table {
       width: 100%;
@@ -239,7 +323,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       font-size: 12.5px;
       font-family: inherit;
     }
@@ -298,7 +382,7 @@
       </div>
       <div class="sidebar-footer">
         <span id="saveStatus">Auto-save ready</span>
-        <span class="ver-link" id="verTrigger" title="Build version">v2.1.2</span>
+        <span class="ver-link" id="verTrigger" title="Build version">v2.2.0</span>
       </div>
     </aside>
 
@@ -348,31 +432,40 @@
       'use strict';
 
       /* =========================================================================
-       *  EXO-GENESIS v2.1.2 — MODULAR REGISTRIES FOR GITHUB UPDATES
-       *  Add new materials, machines, ships, enemy sectors, or wonders below.
+       *  EXO-GENESIS v2.2.0 — MODULAR REGISTRIES FOR GITHUB UPDATES
+       *  Add new materials, machines, ships, star systems, or gated wonders below.
        * ========================================================================= */
 
       const ADMIN_CODE = '6767';
       const STORAGE_KEY = 'exo_genesis_save_v1';
-      const MAX_SAFE_NUM = 1e300; // Prevents Infinity -> JSON null corruption
+      const MAX_SAFE_NUM = 1e300;
 
+      // 1. 20 PLANETARY & INTERSTELLAR MATERIALS (category: 'sol' | 'interstellar')
       const RESOURCES = [
-        { id: 'iron', name: 'Iron Ore', origin: 'Earth / Asteroids', baseCap: 100, desc: 'Structural backbone for orbital frames and ships.', unlockedBy: null },
-        { id: 'silicates', name: 'Silicates', origin: 'Earth / Lunar Crust', baseCap: 100, desc: 'Refined into solar wafers, optics, and heat shields.', unlockedBy: null },
-        { id: 'helium3', name: 'Helium-3', origin: 'Lunar Regolith', baseCap: 60, desc: 'Aneutronic fusion isotope trapped in lunar dust by solar wind.', unlockedBy: 'planet_moon' },
-        { id: 'water_ice', name: 'Water Ice', origin: 'Mars Polar Caps', baseCap: 80, desc: 'Electrolyzed for life support, oxygen, and propellant.', unlockedBy: 'planet_mars' },
-        { id: 'venus_methane', name: 'Venusian Methane', origin: 'Venus Upper Clouds', baseCap: 60, desc: 'Trace atmospheric methane & hydrocarbons skimmed at 50 km altitude.', unlockedBy: 'planet_venus' },
-        { id: 'sulfuric', name: 'Sulfuric Acid', origin: 'Venus Cloud Deck', baseCap: 60, desc: 'Dense H2SO4 cloud droplets harvested for industrial catalysis.', unlockedBy: 'planet_venus' },
-        { id: 'metallic_h', name: 'Metallic Hydrogen', origin: 'Jupiter Deep Core', baseCap: 50, desc: 'Super-pressurized conductive hydrogen from Jovian atmosphere.', unlockedBy: 'planet_jupiter' },
-        { id: 'titan_ethane', name: 'Liquid Ethane', origin: 'Titan Lakes', baseCap: 50, desc: 'Cryogenic hydrocarbons pumped from Kraken Mare on Titan.', unlockedBy: 'planet_titan' },
-        { id: 'ammonia', name: 'Cryo-Ammonia', origin: 'Uranus / Enceladus', baseCap: 45, desc: 'Nitrogen-rich icy plumes for terraforming atmospheres.', unlockedBy: 'planet_uranus' },
-        { id: 'antimatter', name: 'Antimatter', origin: 'Solar Halo Collider', baseCap: 25, desc: 'High-energy containment fuel for warp drives & megastructures.', unlockedBy: 'tech_antimatter' },
-        { id: 'deuterium', name: 'Deuterium', origin: 'Proxima b Oceans', baseCap: 40, desc: 'Heavy hydrogen harvested from exoplanet oceans.', unlockedBy: 'sys_alpha_centauri' },
-        { id: 'beryllium', name: 'Beryllium Alloy', origin: 'Barnard\'s Star Belt', baseCap: 40, desc: 'Ultra-light high-stiffness alloy for dreadnought hulls.', unlockedBy: 'sys_barnard' },
-        { id: 'dark_plasma', name: 'Dark Plasma', origin: 'Sirius B Accretion', baseCap: 30, desc: 'Magnetized degenerate plasma from white dwarf corona.', unlockedBy: 'sys_sirius' },
-        { id: 'neutronium', name: 'Neutronium', origin: 'Vela Pulsar Remnant', baseCap: 15, desc: 'Ultra-dense degenerate matter for Galactic Nexus.', unlockedBy: 'sys_vela' }
+        { id: 'iron', name: 'Iron Ore', cat: 'sol', origin: 'Earth / Asteroids', baseCap: 100, desc: 'Structural backbone for orbital frames and ships.', unlockedBy: null },
+        { id: 'silicates', name: 'Silicates', cat: 'sol', origin: 'Earth / Lunar Crust', baseCap: 100, desc: 'Refined into solar wafers, optics, and heat shields.', unlockedBy: null },
+        { id: 'helium3', name: 'Helium-3', cat: 'sol', origin: 'Lunar Regolith', baseCap: 60, desc: 'Aneutronic fusion isotope trapped in lunar dust.', unlockedBy: 'planet_moon' },
+        { id: 'water_ice', name: 'Water Ice', cat: 'sol', origin: 'Mars Polar Caps', baseCap: 80, desc: 'Electrolyzed for life support, oxygen, and propellant.', unlockedBy: 'planet_mars' },
+        { id: 'venus_methane', name: 'Venusian Methane', cat: 'sol', origin: 'Venus Upper Clouds', baseCap: 60, desc: 'Atmospheric methane & hydrocarbons skimmed at 50 km altitude.', unlockedBy: 'planet_venus' },
+        { id: 'sulfuric', name: 'Sulfuric Acid', cat: 'sol', origin: 'Venus Cloud Deck', baseCap: 60, desc: 'Dense H2SO4 cloud droplets harvested for catalysis.', unlockedBy: 'planet_venus' },
+        { id: 'metallic_h', name: 'Metallic Hydrogen', cat: 'sol', origin: 'Jupiter Deep Core', baseCap: 50, desc: 'Super-pressurized conductive hydrogen from Jovian bands.', unlockedBy: 'planet_jupiter' },
+        { id: 'titan_ethane', name: 'Liquid Ethane', cat: 'sol', origin: 'Titan Lakes', baseCap: 50, desc: 'Cryogenic hydrocarbons pumped from Kraken Mare.', unlockedBy: 'planet_titan' },
+        { id: 'ammonia', name: 'Cryo-Ammonia', cat: 'sol', origin: 'Uranus / Enceladus', baseCap: 45, desc: 'Nitrogen-rich icy plumes for terraforming.', unlockedBy: 'planet_uranus' },
+        { id: 'kuiper_carbon', name: 'Kuiper Carbonates', cat: 'sol', origin: 'Pluto / Kuiper Belt', baseCap: 45, desc: 'Diamond-hard carbon composites from outer dwarf planets.', unlockedBy: 'planet_pluto' },
+        { id: 'antimatter', name: 'Antimatter', cat: 'sol', origin: 'Solar Halo Collider', baseCap: 25, desc: 'Magnetic-trapped annihilation fuel for warp drives.', unlockedBy: 'tech_antimatter' },
+
+        { id: 'deuterium', name: 'Deuterium', cat: 'interstellar', origin: 'Proxima b Oceans', baseCap: 40, desc: 'Heavy hydrogen harvested from exoplanet oceans.', unlockedBy: 'sys_alpha_centauri' },
+        { id: 'beryllium', name: 'Beryllium Alloy', cat: 'interstellar', origin: 'Barnard\'s Star Belt', baseCap: 40, desc: 'Ultra-light high-stiffness alloy for dreadnought hulls.', unlockedBy: 'sys_barnard' },
+        { id: 'xenon', name: 'Xenon Gas', cat: 'interstellar', origin: 'Trappist-1e Air', baseCap: 35, desc: 'Noble ion-thruster propellant from Trappist-1.', unlockedBy: 'sys_trappist' },
+        { id: 'iridium', name: 'Iridium Core', cat: 'interstellar', origin: 'Tau Ceti Belt', baseCap: 35, desc: 'Ultra-rare corrosion-proof metal for plasma reactors.', unlockedBy: 'sys_tau_ceti' },
+        { id: 'dark_plasma', name: 'Dark Plasma', cat: 'interstellar', origin: 'Sirius B Accretion', baseCap: 30, desc: 'Magnetized degenerate plasma from white dwarf corona.', unlockedBy: 'sys_sirius' },
+        { id: 'tachyon_dust', name: 'Tachyon Dust', cat: 'interstellar', origin: 'Betelgeuse Shell', baseCap: 25, desc: 'Exotic supergiant ejecta for FTL comms & shields.', unlockedBy: 'sys_betelgeuse' },
+        { id: 'neutronium', name: 'Neutronium', cat: 'interstellar', origin: 'Vela Pulsar Remnant', baseCap: 15, desc: 'Ultra-dense degenerate matter from neutron star crusts.', unlockedBy: 'sys_vela' },
+        { id: 'strange_matter', name: 'Strange Matter', cat: 'interstellar', origin: 'Sagittarius A* Halo', baseCap: 12, desc: 'Quark-gluon condensate harvested near the galactic core.', unlockedBy: 'sys_sagittarius' },
+        { id: 'void_essence', name: 'Void Essence', cat: 'interstellar', origin: 'Andromeda Relay', baseCap: 10, desc: 'Negative-pressure vacuum energy for final megastructures.', unlockedBy: 'sys_andromeda' }
       ];
 
+      // 2. EXTRACTORS & REFINERIES
       const BUILDINGS = [
         { id: 'iron_drill', res: 'iron', name: 'Core Bore Drill', rate: 0.16, power: -2, baseCost: { iron: 22 }, scale: 1.22, req: null, desc: 'Extracts raw Iron Ore from crust deposits.' },
         { id: 'iron_smelter', res: 'iron', name: 'Orbital Mass Driver', rate: 1.4, power: -18, baseCost: { iron: 420, silicates: 280 }, scale: 1.24, req: 'tech_orbital_ops', desc: 'Launches bulk refined iron into staging orbit.' },
@@ -381,71 +474,97 @@
 
         { id: 'lab_basic', res: 'science', name: 'Telemetry Lab', rate: 0.09, power: -4, baseCost: { iron: 55, silicates: 40 }, scale: 1.25, req: null, desc: 'Generates Science points for aerospace R&D.' },
         { id: 'lab_deep', res: 'science', name: 'Deep-Space Observatory', rate: 0.85, power: -24, baseCost: { iron: 750, silicates: 600, helium3: 45 }, scale: 1.26, req: 'planet_moon', desc: 'Analyzes planetary spectroscopy and fusion physics.' },
-        { id: 'lab_quantum', res: 'science', name: 'Quantum Relay Array', rate: 4.2, power: -85, baseCost: { iron: 6500, silicates: 5000, deuterium: 120 }, scale: 1.26, req: 'sys_alpha_centauri', desc: 'Subspace research cluster across star systems.' },
+        { id: 'lab_quantum', res: 'science', name: 'Quantum Relay Array', rate: 4.5, power: -85, baseCost: { iron: 6500, silicates: 5000, deuterium: 120 }, scale: 1.26, req: 'sys_alpha_centauri', desc: 'Subspace research cluster across star systems.' },
 
         { id: 'he3_harvester', res: 'helium3', name: 'Regolith He-3 Harvester', rate: 0.07, power: -14, baseCost: { iron: 540, silicates: 420 }, scale: 1.24, req: 'planet_moon', desc: 'Sifts lunar dust for solar-wind Helium-3.' },
         { id: 'mars_melter', res: 'water_ice', name: 'Polar Subsurface Melter', rate: 0.11, power: -18, baseCost: { iron: 950, silicates: 780 }, scale: 1.24, req: 'planet_mars', desc: 'Extracts buried glacial water ice from Mars poles.' },
-        { id: 'venus_skimmer', res: 'venus_methane', name: 'Aerostat Methane Skimmer', rate: 0.06, power: -22, baseCost: { iron: 1600, silicates: 1200, helium3: 90 }, scale: 1.25, req: 'planet_venus', desc: 'Floats at 50 km in Venus clouds to capture trace methane.' },
+        { id: 'venus_skimmer', res: 'venus_methane', name: 'Aerostat Methane Skimmer', rate: 0.06, power: -22, baseCost: { iron: 1600, silicates: 1200, helium3: 90 }, scale: 1.25, req: 'planet_venus', desc: 'Floats at 50 km in Venus clouds to capture methane.' },
         { id: 'venus_condenser', res: 'sulfuric', name: 'H2SO4 Cloud Condenser', rate: 0.09, power: -16, baseCost: { iron: 1300, silicates: 950 }, scale: 1.24, req: 'planet_venus', desc: 'Collects sulfuric acid mist for catalysis.' },
         { id: 'jup_scoop', res: 'metallic_h', name: 'Jovian Deep Scoop', rate: 0.05, power: -28, baseCost: { iron: 2800, silicates: 2200, sulfuric: 140 }, scale: 1.25, req: 'planet_jupiter', desc: 'Dives into upper Jovian bands for metallic hydrogen.' },
         { id: 'titan_pump', res: 'titan_ethane', name: 'Kraken Mare Cryo-Pump', rate: 0.05, power: -32, baseCost: { iron: 4200, silicates: 3400, venus_methane: 180 }, scale: 1.26, req: 'planet_titan', desc: 'Pumps liquid ethane from Titan hydrocarbon lakes.' },
         { id: 'ura_collector', res: 'ammonia', name: 'Ice-Giant Plume Collector', rate: 0.04, power: -36, baseCost: { iron: 6200, silicates: 4800, metallic_h: 160 }, scale: 1.26, req: 'planet_uranus', desc: 'Captures cryo-ammonia from outer ice-giant plumes.' },
+        { id: 'pluto_drill', res: 'kuiper_carbon', name: 'Kuiper Carbon Excavator', rate: 0.035, power: -42, baseCost: { iron: 9000, ammonia: 220, titan_ethane: 280 }, scale: 1.26, req: 'planet_pluto', desc: 'Carves diamond-rich carbonates on Pluto.' },
         { id: 'am_collider', res: 'antimatter', name: 'Solar Halo Collider', rate: 0.015, power: -90, baseCost: { iron: 14000, helium3: 900, titan_ethane: 320 }, scale: 1.28, req: 'tech_antimatter', desc: 'Synthesizes magnetic-trapped antimatter.' },
 
         { id: 'deut_rig', res: 'deuterium', name: 'Exo-Ocean Extractor', rate: 0.04, power: -45, baseCost: { iron: 16000, water_ice: 1400, antimatter: 20 }, scale: 1.26, req: 'sys_alpha_centauri', desc: 'Separates heavy hydrogen on Proxima b.' },
         { id: 'bery_mine', res: 'beryllium', name: 'Barnard Belt Sifter', rate: 0.035, power: -55, baseCost: { iron: 28000, silicates: 22000, deuterium: 180 }, scale: 1.26, req: 'sys_barnard', desc: 'Refines beryllium alloy from extrasolar asteroids.' },
-        { id: 'plasma_tap', res: 'dark_plasma', name: 'Corona Plasma Siphon', rate: 0.025, power: -75, baseCost: { iron: 55000, beryllium: 350, antimatter: 60 }, scale: 1.28, req: 'sys_sirius', desc: 'Siphons magnetized plasma from Sirius B.' },
-        { id: 'neut_forge', res: 'neutronium', name: 'Pulsar Core Extractor', rate: 0.01, power: -140, baseCost: { iron: 120000, dark_plasma: 220, antimatter: 160 }, scale: 1.3, req: 'sys_vela', desc: 'Stabilizes neutron-degenerate matter.' }
+        { id: 'xenon_trap', res: 'xenon', name: 'Trappist Ion Trap', rate: 0.03, power: -60, baseCost: { iron: 36000, beryllium: 220, deuterium: 240 }, scale: 1.27, req: 'sys_trappist', desc: 'Distills noble xenon gas from Trappist-1e.' },
+        { id: 'irid_smelter', res: 'iridium', name: 'Tau Ceti Core Smelter', rate: 0.028, power: -68, baseCost: { iron: 48000, xenon: 180, beryllium: 320 }, scale: 1.27, req: 'sys_tau_ceti', desc: 'Extracts pure iridium from metallic exo-asteroids.' },
+        { id: 'plasma_tap', res: 'dark_plasma', name: 'Corona Plasma Siphon', rate: 0.025, power: -75, baseCost: { iron: 65000, iridium: 240, antimatter: 60 }, scale: 1.28, req: 'sys_sirius', desc: 'Siphons magnetized plasma from Sirius B.' },
+        { id: 'tach_array', res: 'tachyon_dust', name: 'Supergiant Dust Collector', rate: 0.018, power: -105, baseCost: { iron: 95000, dark_plasma: 160, iridium: 360 }, scale: 1.29, req: 'sys_betelgeuse', desc: 'Sweeps Betelgeuse ejecta for tachyon particles.' },
+        { id: 'neut_forge', res: 'neutronium', name: 'Pulsar Core Extractor', rate: 0.012, power: -140, baseCost: { iron: 140000, dark_plasma: 240, tachyon_dust: 120 }, scale: 1.3, req: 'sys_vela', desc: 'Stabilizes neutron-degenerate matter.' },
+        { id: 'strange_rig', res: 'strange_matter', name: 'Event Horizon Siphon', rate: 0.008, power: -220, baseCost: { iron: 260000, neutronium: 80, tachyon_dust: 240 }, scale: 1.32, req: 'sys_sagittarius', desc: 'Captures quark-gluon condensates near Sagittarius A*.' },
+        { id: 'void_tap', res: 'void_essence', name: 'Intergalactic Void Tap', rate: 0.005, power: -350, baseCost: { iron: 500000, strange_matter: 45, neutronium: 160 }, scale: 1.34, req: 'sys_andromeda', desc: 'Draws vacuum energy from the Andromeda Relay.' }
       ];
 
+      // 3. POWER GENERATORS
       const GENERATORS = [
         { id: 'solar_panel', name: 'Photovoltaic Array', power: 5, baseCost: { iron: 24, silicates: 24 }, scale: 1.2, req: null, desc: '+5 kW clean solar power.' },
         { id: 'rtg_unit', name: 'Plutonium RTG', power: 16, baseCost: { iron: 240, silicates: 180 }, scale: 1.22, req: 'tech_rtg', desc: '+16 kW steady radioisotope power.' },
         { id: 'he3_reactor', name: 'Helium-3 Fusion Core', power: 55, baseCost: { iron: 1100, silicates: 850, helium3: 80 }, scale: 1.24, req: 'tech_fusion', desc: '+55 kW aneutronic fusion.' },
         { id: 'methane_turbine', name: 'Venus-Titan Chem-Turbine', power: 110, baseCost: { iron: 3600, venus_methane: 240, titan_ethane: 110 }, scale: 1.26, req: 'planet_titan', desc: '+110 kW hydrocarbon combustion.' },
         { id: 'am_core', name: 'Antimatter Annihilation Core', power: 320, baseCost: { iron: 18000, metallic_h: 400, antimatter: 35 }, scale: 1.28, req: 'tech_antimatter', desc: '+320 kW matter-antimatter power.' },
-        { id: 'zpe_tap', name: 'Zero-Point Vacuum Tap', power: 950, baseCost: { iron: 75000, dark_plasma: 180, neutronium: 12 }, scale: 1.3, req: 'sys_vela', desc: '+950 kW exotic quantum energy.' }
+        { id: 'zpe_tap', name: 'Zero-Point Vacuum Tap', power: 950, baseCost: { iron: 75000, dark_plasma: 180, neutronium: 12 }, scale: 1.3, req: 'sys_vela', desc: '+950 kW exotic quantum energy.' },
+        { id: 'singularity_gen', name: 'Kerr Singularity Dynamo', power: 3200, baseCost: { iron: 280000, strange_matter: 40, void_essence: 8 }, scale: 1.32, req: 'sys_sagittarius', desc: '+3,200 kW Penrose black-hole energy.' }
       ];
 
+      // 4. EXPANDED RESEARCH TREE (18 Technologies including Decommissioning!)
       const TECH_TREE = [
         { id: 'tech_storage', name: 'Compressed Bulkheads', sciCost: 45, desc: 'Increases storage upgrade multiplier to 2.25x.', req: null },
+        { id: 'tech_decommission', name: 'Decommissioning Protocols', sciCost: 110, desc: 'Unlocks "Scrap (-1)" on extractors & generators to destroy machines and free kW power.', req: null },
         { id: 'tech_orbital_ops', name: 'Orbital Logistics', sciCost: 240, desc: 'Unlocks Mass Drivers, Wafer Refineries & Luna.', req: null },
         { id: 'tech_rtg', name: 'Radioisotope Thermoelectrics', sciCost: 420, desc: 'Unlocks Plutonium RTGs & Mars expedition.', req: null },
+        { id: 'tech_salvage', name: 'Precision Salvage', sciCost: 520, desc: 'Scrapping a production machine refunds 50% of its base build cost.', req: 'tech_decommission' },
         { id: 'tech_fleet_1', name: 'Orbital Shipyard & Corvettes', sciCost: 650, desc: 'Unlocks Fleet & Conquest tab + Scout Corvettes.', req: 'tech_orbital_ops' },
         { id: 'tech_efficiency', name: 'Closed-Loop Metallurgy', sciCost: 950, desc: '+25% total resource extraction speed.', req: 'tech_orbital_ops' },
         { id: 'tech_fusion', name: 'Aneutronic Fusion', sciCost: 2200, desc: 'Unlocks Helium-3 Fusion Cores (+55 kW).', req: 'planet_moon' },
         { id: 'tech_tactics', name: 'Fleet Targeting Tactics', sciCost: 3100, desc: '+30% total Fleet Combat Power.', req: 'tech_fleet_1' },
         { id: 'tech_aerostat', name: 'Sulfuric-Proof Aerostats', sciCost: 4600, desc: 'Unlocks buoyant cloud platforms on Venus.', req: 'tech_orbital_ops' },
-        { id: 'tech_jovian', name: 'High-Pressure Atmospheric Diving', sciCost: 7800, desc: 'Unlocks Jupiter & Uranus expeditions.', req: 'planet_venus' },
+        { id: 'tech_jovian', name: 'High-Pressure Atmospheric Diving', sciCost: 7800, desc: 'Unlocks Jupiter, Uranus & Pluto expeditions.', req: 'planet_venus' },
         { id: 'tech_cryo', name: 'Cryogenic Propulsion', sciCost: 11500, desc: '+35% global extraction & unlocks Titan.', req: 'planet_venus' },
         { id: 'tech_shields', name: 'Deflector Shielding', sciCost: 18000, desc: '+45% total Fleet Combat Power.', req: 'tech_tactics' },
         { id: 'tech_antimatter', name: 'Magnetic Penning Traps', sciCost: 34000, desc: 'Unlocks Antimatter production in solar orbit.', req: 'planet_titan' },
         { id: 'tech_warp', name: 'Alcubierre Warp Drive', sciCost: 75000, desc: 'Unlocks Star Systems tab & Alpha Centauri.', req: 'tech_antimatter' },
-        { id: 'tech_neutron', name: 'Degenerate Matter Forge', sciCost: 190000, desc: 'Unlocks Vela Pulsar & +50% global extraction.', req: 'sys_sirius' }
+        { id: 'tech_tachyon_comms', name: 'Tachyon Fleet Coordination', sciCost: 135000, desc: '+60% Fleet Combat Power across all ships.', req: 'sys_trappist' },
+        { id: 'tech_neutron', name: 'Degenerate Matter Forge', sciCost: 190000, desc: 'Unlocks Vela Pulsar & +50% global extraction.', req: 'sys_sirius' },
+        { id: 'tech_intergalactic', name: 'Intergalactic Wormhole Bridge', sciCost: 480000, desc: 'Unlocks Sagittarius A* & Andromeda Relay.', req: 'sys_vela' }
       ];
 
+      // 5. SOL SYSTEM PLANETS (7 Bodies)
       const PLANETS = [
         { id: 'planet_moon', name: 'Luna (The Moon)', dist: '384,400 km', cost: { iron: 800, silicates: 650 }, reqTech: 'tech_orbital_ops', desc: 'Unlocks Helium-3 harvesting & Deep-Space Observatories.' },
         { id: 'planet_mars', name: 'Mars Polar Caps', dist: '225M km', cost: { iron: 2400, silicates: 1800, helium3: 180 }, reqTech: 'tech_rtg', desc: 'Unlocks Water Ice subsurface melters.' },
         { id: 'planet_venus', name: 'Venus Cloud Deck (50 km)', dist: '108M km', cost: { iron: 6500, silicates: 5000, water_ice: 800 }, reqTech: 'tech_aerostat', desc: 'Unlocks Venusian Methane skimmers & Sulfuric Acid condensers.' },
         { id: 'planet_jupiter', name: 'Jupiter Cloud Bands', dist: '778M km', cost: { iron: 12000, silicates: 9000, venus_methane: 650 }, reqTech: 'tech_jovian', desc: 'Unlocks Metallic Hydrogen deep scoops.' },
         { id: 'planet_titan', name: 'Titan (Saturn VI)', dist: '1.4B km', cost: { iron: 18000, silicates: 14000, venus_methane: 1200, sulfuric: 1500 }, reqTech: 'tech_cryo', desc: 'Unlocks Liquid Ethane cryo-pumping.' },
-        { id: 'planet_uranus', name: 'Uranus Ice Plumes', dist: '2.9B km', cost: { iron: 28000, metallic_h: 700, titan_ethane: 800 }, reqTech: 'tech_jovian', desc: 'Unlocks Cryo-Ammonia collectors.' }
+        { id: 'planet_uranus', name: 'Uranus Ice Plumes', dist: '2.9B km', cost: { iron: 28000, metallic_h: 700, titan_ethane: 800 }, reqTech: 'tech_jovian', desc: 'Unlocks Cryo-Ammonia collectors.' },
+        { id: 'planet_pluto', name: 'Pluto & Kuiper Belt', dist: '5.9B km', cost: { iron: 36000, ammonia: 500, titan_ethane: 1100 }, reqTech: 'tech_jovian', desc: 'Unlocks Kuiper Carbonates.' }
       ];
 
+      // 6. 9 INTERSTELLAR STAR SYSTEMS
       const STAR_SYSTEMS = [
         { id: 'sys_alpha_centauri', name: 'Alpha Centauri (4.37 ly)', cost: { iron: 48000, helium3: 2400, antimatter: 120 }, reqTech: 'tech_warp', desc: 'Unlocks Proxima b Deuterium & Quantum Relay Arrays.' },
         { id: 'sys_barnard', name: 'Barnard\'s Star (5.96 ly)', cost: { iron: 85000, deuterium: 600, antimatter: 260 }, reqTech: 'tech_warp', reqConquest: 'sector_proxima', desc: 'Requires conquering Proxima Sentinels. Unlocks Beryllium Alloy.' },
-        { id: 'sys_sirius', name: 'Sirius Binary (8.60 ly)', cost: { iron: 160000, beryllium: 950, antimatter: 550 }, reqTech: 'tech_warp', reqConquest: 'sector_barnard', desc: 'Requires conquering Barnard Raiders. Unlocks Dark Plasma.' },
-        { id: 'sys_vela', name: 'Vela Pulsar (936 ly)', cost: { iron: 360000, dark_plasma: 800, antimatter: 1400 }, reqTech: 'tech_neutron', reqConquest: 'sector_sirius', desc: 'Requires conquering Sirius Armada. Unlocks Neutronium.' }
+        { id: 'sys_trappist', name: 'TRAPPIST-1 System (40.7 ly)', cost: { iron: 115000, beryllium: 500, deuterium: 900 }, reqTech: 'tech_warp', reqConquest: 'sector_barnard', desc: 'Requires conquering Barnard Raiders. Unlocks Xenon Gas.' },
+        { id: 'sys_tau_ceti', name: 'Tau Ceti Belt (11.9 ly)', cost: { iron: 145000, xenon: 450, beryllium: 800 }, reqTech: 'tech_warp', reqConquest: 'sector_trappist', desc: 'Requires conquering Trappist Corsairs. Unlocks Iridium Core.' },
+        { id: 'sys_sirius', name: 'Sirius Binary (8.60 ly)', cost: { iron: 190000, iridium: 650, antimatter: 550 }, reqTech: 'tech_warp', reqConquest: 'sector_tau_ceti', desc: 'Requires conquering Tau Ceti Bastion. Unlocks Dark Plasma.' },
+        { id: 'sys_betelgeuse', name: 'Betelgeuse Shell (548 ly)', cost: { iron: 260000, dark_plasma: 550, iridium: 900 }, reqTech: 'tech_tachyon_comms', reqConquest: 'sector_sirius', desc: 'Requires conquering Sirius Armada. Unlocks Tachyon Dust.' },
+        { id: 'sys_vela', name: 'Vela Pulsar (936 ly)', cost: { iron: 360000, dark_plasma: 800, tachyon_dust: 450 }, reqTech: 'tech_neutron', reqConquest: 'sector_betelgeuse', desc: 'Requires conquering Betelgeuse Titans. Unlocks Neutronium.' },
+        { id: 'sys_sagittarius', name: 'Sagittarius A* Core (26,670 ly)', cost: { iron: 620000, neutronium: 220, antimatter: 2200 }, reqTech: 'tech_intergalactic', reqConquest: 'sector_vela', desc: 'Requires conquering Vela Guardians. Unlocks Strange Matter.' },
+        { id: 'sys_andromeda', name: 'Andromeda Relay (2.5M ly)', cost: { iron: 1200000, strange_matter: 140, neutronium: 450 }, reqTech: 'tech_intergalactic', reqConquest: 'sector_sagittarius', desc: 'Requires conquering Core Wardens. Unlocks Void Essence.' }
       ];
 
+      // 7. 9 WARSHIP CLASSES & 12 HOSTILE SECTORS
       const SHIPS = [
         { id: 'corvette', name: 'Scout Corvette', power: 18, baseCost: { iron: 350, silicates: 220 }, scale: 1.15, req: 'tech_fleet_1', desc: 'Fast light patrol craft (+18 Fleet Power).' },
         { id: 'frigate', name: 'Railgun Frigate', power: 65, baseCost: { iron: 1400, helium3: 120, water_ice: 180 }, scale: 1.16, req: 'planet_mars', desc: 'Kinetic broadside warship (+65 Fleet Power).' },
-        { id: 'cruiser', name: 'Plasma Cruiser', power: 240, baseCost: { iron: 6200, venus_methane: 380, metallic_h: 180 }, scale: 1.18, req: 'planet_jupiter', desc: 'Heavy shielded cruiser (+240 Fleet Power).' },
-        { id: 'dreadnought', name: 'Antimatter Dreadnought', power: 950, baseCost: { iron: 24000, beryllium: 220, antimatter: 85 }, scale: 1.2, req: 'sys_alpha_centauri', desc: 'Capital warship (+950 Fleet Power).' },
-        { id: 'titan_carrier', name: 'Neutronium Siege Carrier', power: 4200, baseCost: { iron: 95000, dark_plasma: 350, neutronium: 18 }, scale: 1.22, req: 'sys_sirius', desc: 'Planet-cracker flagship (+4,200 Fleet Power).' }
+        { id: 'interceptor', name: 'Stealth Interceptor', power: 140, baseCost: { iron: 3200, kuiper_carbon: 120, sulfuric: 240 }, scale: 1.17, req: 'planet_venus', desc: 'Low-observable strike wing (+140 Fleet Power).' },
+        { id: 'cruiser', name: 'Plasma Cruiser', power: 280, baseCost: { iron: 6200, venus_methane: 380, metallic_h: 180 }, scale: 1.18, req: 'planet_jupiter', desc: 'Heavy shielded cruiser (+280 Fleet Power).' },
+        { id: 'destroyer', name: 'Ion Destroyer', power: 580, baseCost: { iron: 14000, xenon: 140, deuterium: 220 }, scale: 1.19, req: 'sys_trappist', desc: 'Long-range ion barrage ship (+580 Fleet Power).' },
+        { id: 'dreadnought', name: 'Antimatter Dreadnought', power: 1150, baseCost: { iron: 24000, beryllium: 220, antimatter: 85 }, scale: 1.2, req: 'sys_alpha_centauri', desc: 'Capital warship (+1,150 Fleet Power).' },
+        { id: 'battlecruiser', name: 'Iridium Battlecruiser', power: 2400, baseCost: { iron: 52000, iridium: 260, tachyon_dust: 90 }, scale: 1.21, req: 'sys_betelgeuse', desc: 'Reinforced frontline juggernaut (+2,400 Fleet Power).' },
+        { id: 'titan_carrier', name: 'Neutronium Siege Carrier', power: 5200, baseCost: { iron: 95000, dark_plasma: 350, neutronium: 18 }, scale: 1.22, req: 'sys_sirius', desc: 'Planet-cracker flagship (+5,200 Fleet Power).' },
+        { id: 'mothership', name: 'Singularity Mothership', power: 14500, baseCost: { iron: 240000, strange_matter: 28, void_essence: 10 }, scale: 1.24, req: 'sys_sagittarius', desc: 'Galactic apex dreadnought (+14,500 Fleet Power).' }
       ];
 
       const SECTORS = [
@@ -453,33 +572,132 @@
         { id: 'sector_venus_hive', name: 'Venusian Drone Swarm', defense: 380, req: 'planet_venus', rewardDesc: '+15% Global Output & 450 Venus Methane / 1,200 Sci', loot: { venus_methane: 450, science: 1200 } },
         { id: 'sector_titan_guard', name: 'Titan Cryo-Leviathans', defense: 1400, req: 'planet_titan', rewardDesc: '+15% Global Output & 600 Titan Ethane / 4,000 Sci', loot: { titan_ethane: 600, science: 4000 } },
         { id: 'sector_proxima', name: 'Proxima Centauri Sentinels', defense: 4500, req: 'sys_alpha_centauri', rewardDesc: 'Unlocks Barnard\'s Star & +15% Output', loot: { deuterium: 500, science: 12000 } },
-        { id: 'sector_barnard', name: 'Barnard Belt Raiders', defense: 14000, req: 'sys_barnard', rewardDesc: 'Unlocks Sirius Binary & +15% Output', loot: { beryllium: 600, science: 28000 } },
-        { id: 'sector_sirius', name: 'Sirius Crimson Armada', defense: 42000, req: 'sys_sirius', rewardDesc: 'Unlocks Vela Pulsar & +15% Output', loot: { dark_plasma: 500, science: 65000 } },
-        { id: 'sector_vela', name: 'Vela Pulsar Guardians', defense: 120000, req: 'sys_vela', rewardDesc: 'Final Galactic Dominance & +15% Output', loot: { neutronium: 30, science: 150000 } }
+        { id: 'sector_barnard', name: 'Barnard Belt Raiders', defense: 14000, req: 'sys_barnard', rewardDesc: 'Unlocks TRAPPIST-1 & +15% Output', loot: { beryllium: 600, science: 28000 } },
+        { id: 'sector_trappist', name: 'Trappist Corsair Fleet', defense: 26000, req: 'sys_trappist', rewardDesc: 'Unlocks Tau Ceti & +15% Output', loot: { xenon: 450, science: 42000 } },
+        { id: 'sector_tau_ceti', name: 'Tau Ceti Iron Bastion', defense: 42000, req: 'sys_tau_ceti', rewardDesc: 'Unlocks Sirius Binary & +15% Output', loot: { iridium: 500, science: 58000 } },
+        { id: 'sector_sirius', name: 'Sirius Crimson Armada', defense: 75000, req: 'sys_sirius', rewardDesc: 'Unlocks Betelgeuse & +15% Output', loot: { dark_plasma: 500, science: 85000 } },
+        { id: 'sector_betelgeuse', name: 'Betelgeuse Supergiant Titans', defense: 130000, req: 'sys_betelgeuse', rewardDesc: 'Unlocks Vela Pulsar & +15% Output', loot: { tachyon_dust: 400, science: 120000 } },
+        { id: 'sector_vela', name: 'Vela Pulsar Guardians', defense: 220000, req: 'sys_vela', rewardDesc: 'Unlocks Sagittarius A* & +15% Output', loot: { neutronium: 35, science: 180000 } },
+        { id: 'sector_sagittarius', name: 'Galactic Core Wardens', defense: 420000, req: 'sys_sagittarius', rewardDesc: 'Unlocks Andromeda Relay & +15% Output', loot: { strange_matter: 30, science: 320000 } },
+        { id: 'sector_andromeda', name: 'Andromeda Void Citadel', defense: 850000, req: 'sys_andromeda', rewardDesc: 'Universal Conquest Complete (+15% Output)', loot: { void_essence: 25, science: 750000 } }
       ];
 
+      // 8. 9 GATED WONDERS (Each Wonder requires completing 3 Material Gates!)
       const WONDERS = [
-        { id: 'w_elevator', name: 'Orbital Skyhook Elevator', cost: { iron: 45000, silicates: 35000 }, desc: '+30% all resource extraction.' },
-        { id: 'w_venus_city', name: 'Havoc Cloud Metropolis', cost: { iron: 120000, venus_methane: 8000, sulfuric: 10000 }, desc: '+40% Science output.' },
-        { id: 'w_jovian_ring', name: 'Jovian Hydrogen Ring', cost: { iron: 240000, metallic_h: 9000, ammonia: 6500 }, desc: '+35% Fleet Combat Power & +250 kW.' },
-        { id: 'w_dyson', name: 'Solar Dyson Swarm', cost: { iron: 500000, silicates: 420000, helium3: 35000, antimatter: 2500 }, desc: '+500 kW & +50% global output.' },
-        { id: 'w_warp_gate', name: 'Centauri Warp Gate', cost: { iron: 900000, deuterium: 12000, beryllium: 8000, antimatter: 6000 }, desc: '+60% Science & +40% Fleet Power.' },
-        { id: 'w_nexus', name: 'Galactic Neutronium Nexus', cost: { iron: 2500000, dark_plasma: 15000, neutronium: 450 }, desc: 'Ultimate victory megastructure (+200% all output).' }
+        {
+          id: 'w_lunar_relay',
+          name: 'Lunar Mass-Accelerator',
+          desc: '+20% global extraction & +25 kW.',
+          gates: [
+            { label: 'Gate 1: Anchor Frame', cost: { iron: 12000, silicates: 9000 } },
+            { label: 'Gate 2: Magnetic Rails', cost: { iron: 18000, helium3: 600 } },
+            { label: 'Gate 3: Cryo-Coolant', cost: { water_ice: 3500, science: 1500 } }
+          ]
+        },
+        {
+          id: 'w_elevator',
+          name: 'Orbital Skyhook Elevator',
+          desc: '+30% all resource extraction.',
+          gates: [
+            { label: 'Gate 1: Carbon Tether', cost: { iron: 25000, silicates: 18000 } },
+            { label: 'Gate 2: Counterweight', cost: { iron: 32000, kuiper_carbon: 800 } },
+            { label: 'Gate 3: Climber Drive', cost: { helium3: 1200, science: 4000 } }
+          ]
+        },
+        {
+          id: 'w_venus_city',
+          name: 'Havoc Cloud Metropolis',
+          desc: '+40% Science output.',
+          gates: [
+            { label: 'Gate 1: Aerostat Hull', cost: { iron: 65000, silicates: 45000 } },
+            { label: 'Gate 2: Acid Shielding', cost: { sulfuric: 5500, venus_methane: 4500 } },
+            { label: 'Gate 3: Atmospheric Labs', cost: { water_ice: 8000, science: 12000 } }
+          ]
+        },
+        {
+          id: 'w_titan_vault',
+          name: 'Titan Cryo-Archive',
+          desc: '+35% Storage & +25% global output.',
+          gates: [
+            { label: 'Gate 1: Cryo-Domes', cost: { iron: 110000, titan_ethane: 4500 } },
+            { label: 'Gate 2: Ammonia Coolant', cost: { ammonia: 4000, metallic_h: 3500 } },
+            { label: 'Gate 3: Archive Core', cost: { antimatter: 400, science: 25000 } }
+          ]
+        },
+        {
+          id: 'w_jovian_ring',
+          name: 'Jovian Hydrogen Ring',
+          desc: '+35% Fleet Combat Power & +250 kW.',
+          gates: [
+            { label: 'Gate 1: Orbital Ring', cost: { iron: 160000, silicates: 110000 } },
+            { label: 'Gate 2: Hydrogen Scoops', cost: { metallic_h: 8500, ammonia: 6000 } },
+            { label: 'Gate 3: Plasma Inductors', cost: { antimatter: 900, science: 45000 } }
+          ]
+        },
+        {
+          id: 'w_dyson',
+          name: 'Solar Dyson Swarm',
+          desc: '+500 kW & +50% global output.',
+          gates: [
+            { label: 'Gate 1: Mirror Lattice', cost: { iron: 320000, silicates: 280000 } },
+            { label: 'Gate 2: Fusion Collectors', cost: { helium3: 28000, deuterium: 6000 } },
+            { label: 'Gate 3: Antimatter Grid', cost: { antimatter: 2400, beryllium: 4500 } }
+          ]
+        },
+        {
+          id: 'w_warp_gate',
+          name: 'Centauri Warp Gate',
+          desc: '+60% Science & +40% Fleet Power.',
+          gates: [
+            { label: 'Gate 1: Beryllium Ring', cost: { iron: 550000, beryllium: 9000 } },
+            { label: 'Gate 2: Xenon Ion Array', cost: { xenon: 6500, iridium: 5500 } },
+            { label: 'Gate 3: Warp Singularity', cost: { antimatter: 5500, dark_plasma: 3200 } }
+          ]
+        },
+        {
+          id: 'w_betelgeuse_ring',
+          name: 'Betelgeuse Tachyon Ring',
+          desc: '+80% Fleet Power & +60% extraction.',
+          gates: [
+            { label: 'Gate 1: Iridium Pylons', cost: { iron: 950000, iridium: 14000 } },
+            { label: 'Gate 2: Tachyon Sails', cost: { tachyon_dust: 5500, dark_plasma: 7000 } },
+            { label: 'Gate 3: Pulsar Anchors', cost: { neutronium: 180, science: 220000 } }
+          ]
+        },
+        {
+          id: 'w_nexus',
+          name: 'Galactic Void Nexus',
+          desc: 'Ultimate victory megastructure (+250% all output).',
+          gates: [
+            { label: 'Gate 1: Neutronium Shell', cost: { iron: 2200000, neutronium: 450 } },
+            { label: 'Gate 2: Strange Quark Core', cost: { strange_matter: 160, dark_plasma: 16000 } },
+            { label: 'Gate 3: Void Ignition', cost: { void_essence: 90, science: 600000 } }
+          ]
+        }
       ];
 
+      // 9. 20 ACHIEVEMENTS
       const ACHIEVEMENTS = [
         { id: 'a1', name: 'First Ignition', desc: 'Reach 100 Iron Ore.', check: (s) => s.res.iron >= 100 },
         { id: 'a2', name: 'Lunar Footprint', desc: 'Colonize Luna.', check: (s) => s.unlocked.includes('planet_moon') },
-        { id: 'a3', name: 'Cloud Skimmer', desc: 'Harvest Venusian Methane.', check: (s) => s.res.venus_methane >= 10 },
-        { id: 'a4', name: 'First Fleet', desc: 'Build 5 warships.', check: (s) => SHIPS.reduce((acc, sh) => acc + (s.ships[sh.id] || 0), 0) >= 5 },
-        { id: 'a5', name: 'Mars Liberator', desc: 'Conquer Mars Syndicate Outpost.', check: (s) => s.conquered.includes('sector_mars_rogues') },
-        { id: 'a6', name: 'Hydrocarbon Seas', desc: 'Reach Titan.', check: (s) => s.unlocked.includes('planet_titan') },
-        { id: 'a7', name: 'Interstellar Jump', desc: 'Unlock Alpha Centauri.', check: (s) => s.unlocked.includes('sys_alpha_centauri') },
-        { id: 'a8', name: 'Armada Commander', desc: 'Reach 5,000 Fleet Power.', check: () => calcFleetPower() >= 5000 },
-        { id: 'a9', name: 'White Dwarf Siphon', desc: 'Unlock Sirius Binary.', check: (s) => s.unlocked.includes('sys_sirius') },
-        { id: 'a10', name: 'Stellar Architect', desc: 'Complete Solar Dyson Swarm.', check: (s) => s.wonders.includes('w_dyson') },
-        { id: 'a11', name: 'Pulsar Conqueror', desc: 'Defeat Vela Pulsar Guardians.', check: (s) => s.conquered.includes('sector_vela') },
-        { id: 'a12', name: 'Galactic Sovereign', desc: 'Build Galactic Neutronium Nexus.', check: (s) => s.wonders.includes('w_nexus') }
+        { id: 'a3', name: 'Scrapper', desc: 'Research Decommissioning Protocols.', check: (s) => s.tech.includes('tech_decommission') },
+        { id: 'a4', name: 'Cloud Skimmer', desc: 'Harvest Venusian Methane.', check: (s) => s.res.venus_methane >= 10 },
+        { id: 'a5', name: 'First Fleet', desc: 'Build 5 warships.', check: (s) => SHIPS.reduce((acc, sh) => acc + (s.ships[sh.id] || 0), 0) >= 5 },
+        { id: 'a6', name: 'Mars Liberator', desc: 'Conquer Mars Syndicate Outpost.', check: (s) => s.conquered.includes('sector_mars_rogues') },
+        { id: 'a7', name: 'Hydrocarbon Seas', desc: 'Reach Titan.', check: (s) => s.unlocked.includes('planet_titan') },
+        { id: 'a8', name: 'Kuiper Pioneer', desc: 'Colonize Pluto & Kuiper Belt.', check: (s) => s.unlocked.includes('planet_pluto') },
+        { id: 'a9', name: 'Gatekeeper', desc: 'Complete your first Wonder gate.', check: (s) => Object.values(s.wonderGates).some((arr) => arr && arr.length > 0) },
+        { id: 'a10', name: 'Interstellar Jump', desc: 'Unlock Alpha Centauri.', check: (s) => s.unlocked.includes('sys_alpha_centauri') },
+        { id: 'a11', name: 'Armada Commander', desc: 'Reach 5,000 Fleet Power.', check: () => calcFleetPower() >= 5000 },
+        { id: 'a12', name: 'Trappist Explorer', desc: 'Harvest Xenon Gas in TRAPPIST-1.', check: (s) => s.res.xenon >= 10 },
+        { id: 'a13', name: 'Iridium Forge', desc: 'Unlock Tau Ceti Belt.', check: (s) => s.unlocked.includes('sys_tau_ceti') },
+        { id: 'a14', name: 'White Dwarf Siphon', desc: 'Unlock Sirius Binary.', check: (s) => s.unlocked.includes('sys_sirius') },
+        { id: 'a15', name: 'Supergiant Harvest', desc: 'Collect Tachyon Dust at Betelgeuse.', check: (s) => s.res.tachyon_dust >= 10 },
+        { id: 'a16', name: 'Stellar Architect', desc: 'Complete Solar Dyson Swarm.', check: (s) => s.wonders.includes('w_dyson') },
+        { id: 'a17', name: 'Pulsar Conqueror', desc: 'Defeat Vela Pulsar Guardians.', check: (s) => s.conquered.includes('sector_vela') },
+        { id: 'a18', name: 'Event Horizon', desc: 'Reach Sagittarius A* Core.', check: (s) => s.unlocked.includes('sys_sagittarius') },
+        { id: 'a19', name: 'Void Conqueror', desc: 'Defeat Andromeda Void Citadel.', check: (s) => s.conquered.includes('sector_andromeda') },
+        { id: 'a20', name: 'Galactic Sovereign', desc: 'Complete the Galactic Void Nexus.', check: (s) => s.wonders.includes('w_nexus') }
       ];
 
       function createDefaultState() {
@@ -509,6 +727,8 @@
           tech: [],
           conquered: [],
           wonders: [],
+          wonderGates: {}, // { wonderId: [0, 1] }
+          pinnedRes: [],
           achievements: [],
           adminUnlocked: false,
           playSeconds: 0,
@@ -516,7 +736,6 @@
         };
       }
 
-      // Sanitizes loaded/imported state and recovers from JSON-serialized Infinity (null)
       function sanitizeState(parsed) {
         const def = createDefaultState();
         if (!parsed || typeof parsed !== 'object') return def;
@@ -532,6 +751,8 @@
           tech: Array.isArray(parsed.tech) ? parsed.tech.slice() : [],
           conquered: Array.isArray(parsed.conquered) ? parsed.conquered.slice() : [],
           wonders: Array.isArray(parsed.wonders) ? parsed.wonders.slice() : [],
+          wonderGates: (parsed.wonderGates && typeof parsed.wonderGates === 'object') ? { ...parsed.wonderGates } : {},
+          pinnedRes: Array.isArray(parsed.pinnedRes) ? parsed.pinnedRes.slice() : [],
           achievements: Array.isArray(parsed.achievements) ? parsed.achievements.slice() : [],
           adminUnlocked: Boolean(parsed.adminUnlocked),
           playSeconds: Number.isFinite(parsed.playSeconds) && parsed.playSeconds >= 0 ? parsed.playSeconds : 0,
@@ -545,7 +766,6 @@
           const rawCap = parsed.caps ? parsed.caps[r.id] : undefined;
           const rawRes = parsed.res ? parsed.res[r.id] : undefined;
 
-          // Recover null from JSON.stringify(Infinity) back to massive finite cap (1e15)
           let cap = r.baseCap;
           if (rawCap === null) cap = 1e250;
           else if (Number.isFinite(rawCap) && rawCap >= r.baseCap) cap = Math.min(MAX_SAFE_NUM, rawCap);
@@ -593,6 +813,9 @@
 
       let state = loadState();
       let activeTab = 'resources';
+      let resFilter = 'all'; // 'all' | 'sol' | 'interstellar' | 'pinned'
+      let resSearch = '';
+      let compactView = false;
       let lastTime = 0;
       let autoSaveTimer = 0;
       let uiTimer = 0;
@@ -656,10 +879,25 @@
         }
       }
 
+      function scrapMachine(id, baseCost) {
+        if ((state.counts[id] || 0) <= 0) return false;
+        state.counts[id] -= 1;
+        if (state.tech.includes('tech_salvage')) {
+          for (const k in baseCost) {
+            const refund = Math.floor(baseCost[k] * 0.5);
+            const cap = state.caps[k] || MAX_SAFE_NUM;
+            state.res[k] = Math.min(cap, (state.res[k] || 0) + refund);
+          }
+        }
+        saveState();
+        return true;
+      }
+
       function calcPower() {
         let prod = 0;
         let use = 0;
         GENERATORS.forEach((g) => { prod += (state.counts[g.id] || 0) * g.power; });
+        if (state.wonders.includes('w_lunar_relay')) prod += 25;
         if (state.wonders.includes('w_jovian_ring')) prod += 250;
         if (state.wonders.includes('w_dyson')) prod += 500;
         BUILDINGS.forEach((b) => {
@@ -676,8 +914,10 @@
         let mult = 1.0;
         if (state.tech.includes('tech_tactics')) mult *= 1.3;
         if (state.tech.includes('tech_shields')) mult *= 1.45;
+        if (state.tech.includes('tech_tachyon_comms')) mult *= 1.6;
         if (state.wonders.includes('w_jovian_ring')) mult *= 1.35;
         if (state.wonders.includes('w_warp_gate')) mult *= 1.4;
+        if (state.wonders.includes('w_betelgeuse_ring')) mult *= 1.8;
         return Math.round(raw * mult);
       }
 
@@ -687,9 +927,12 @@
         if (state.tech.includes('tech_efficiency')) globalMult *= 1.25;
         if (state.tech.includes('tech_cryo')) globalMult *= 1.35;
         if (state.tech.includes('tech_neutron')) globalMult *= 1.5;
+        if (state.wonders.includes('w_lunar_relay')) globalMult *= 1.2;
         if (state.wonders.includes('w_elevator')) globalMult *= 1.3;
+        if (state.wonders.includes('w_titan_vault')) globalMult *= 1.25;
         if (state.wonders.includes('w_dyson')) globalMult *= 1.5;
-        if (state.wonders.includes('w_nexus')) globalMult *= 3.0;
+        if (state.wonders.includes('w_betelgeuse_ring')) globalMult *= 1.6;
+        if (state.wonders.includes('w_nexus')) globalMult *= 3.5;
         globalMult *= (1 + state.conquered.length * 0.15);
 
         const rates = { science: 0 };
@@ -776,13 +1019,41 @@
 
       function renderPage() {
         const rates = calcRates();
+        const canScrap = state.tech.includes('tech_decommission');
 
         if (activeTab === 'resources') {
-          const unlockedRes = RESOURCES.filter((r) => isUnlocked(r.unlockedBy));
+          let unlockedRes = RESOURCES.filter((r) => isUnlocked(r.unlockedBy));
+          if (resFilter === 'sol') unlockedRes = unlockedRes.filter((r) => r.cat === 'sol');
+          else if (resFilter === 'interstellar') unlockedRes = unlockedRes.filter((r) => r.cat === 'interstellar');
+          else if (resFilter === 'pinned') unlockedRes = unlockedRes.filter((r) => state.pinnedRes.includes(r.id));
+
+          if (resSearch.trim()) {
+            const q = resSearch.trim().toLowerCase();
+            unlockedRes = unlockedRes.filter((r) => r.name.toLowerCase().includes(q) || r.origin.toLowerCase().includes(q));
+          }
+
+          // Pinned items float to top
+          unlockedRes.sort((a, b) => {
+            const ap = state.pinnedRes.includes(a.id) ? 0 : 1;
+            const bp = state.pinnedRes.includes(b.id) ? 0 : 1;
+            return ap - bp;
+          });
+
           mainContentEl.innerHTML = `
             <h2 class="page-title">Planetary &amp; Interstellar Resources</h2>
-            <p class="page-desc">Harvest materials across Sol and distant star systems. Upgrade depots to store more.</p>
-            <div class="grid">
+            <p class="page-desc">Filter, search, or pin (★) materials to jump straight to what you need without scrolling.</p>
+            <div class="filter-bar">
+              <div class="filter-pills">
+                <button class="filter-btn ${resFilter === 'all' ? 'active' : ''}" data-filter="all" type="button">All</button>
+                <button class="filter-btn ${resFilter === 'sol' ? 'active' : ''}" data-filter="sol" type="button">Sol System</button>
+                <button class="filter-btn ${resFilter === 'interstellar' ? 'active' : ''}" data-filter="interstellar" type="button">Interstellar</button>
+                <button class="filter-btn ${resFilter === 'pinned' ? 'active' : ''}" data-filter="pinned" type="button">Pinned (★)</button>
+                <button class="filter-btn ${compactView ? 'active' : ''}" id="compactBtn" type="button">Compact Grid</button>
+              </div>
+              <input type="text" id="resSearchInput" value="${resSearch.replace(/"/g, '&quot;')}" placeholder="Search materials..." style="max-width:220px;" />
+            </div>
+            <div class="grid ${compactView ? 'compact' : ''}">
+              ${unlockedRes.length === 0 ? '<div class="card"><div class="card-meta">No matching materials found.</div></div>' : ''}
               ${unlockedRes.map((r) => {
                 const amt = state.res[r.id] || 0;
                 const cap = state.caps[r.id] || r.baseCap;
@@ -790,16 +1061,20 @@
                 const rate = rates[r.id] || 0;
                 const storageCost = { [r.id]: Math.round(cap * 0.8) };
                 const builders = BUILDINGS.filter((b) => b.res === r.id && isUnlocked(b.req));
+                const isPinned = state.pinnedRes.includes(r.id);
                 return `
                   <div class="card">
                     <div class="card-head">
                       <div>
-                        <div class="card-title">${r.name}</div>
+                        <div class="card-title">
+                          <button class="pin-btn ${isPinned ? 'pinned' : ''}" data-pin="${r.id}" type="button" title="Pin to top">${isPinned ? '★' : '☆'}</button>
+                          ${r.name}
+                        </div>
                         <div class="card-meta">${r.origin}</div>
                       </div>
                       <span class="rate">+${rate.toFixed(2)}/s</span>
                     </div>
-                    <div class="card-meta">${r.desc}</div>
+                    ${compactView ? '' : `<div class="card-meta">${r.desc}</div>`}
                     <div class="res-bar-wrap">
                       <div class="res-nums">
                         <strong>${fmt(amt)} / ${fmt(cap)}</strong>
@@ -820,7 +1095,10 @@
                         <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:2px;">
                           <div class="card-head">
                             <span style="font-size:12.5px; font-weight:700;">${b.name} (${cnt})</span>
-                            <button class="btn primary" data-build="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                            <div class="btn-row">
+                              ${canScrap && cnt > 0 ? `<button class="btn danger" data-scrap="${b.id}" type="button" title="Destroy 1 machine to free kW">Scrap</button>` : ''}
+                              <button class="btn primary" data-build="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                            </div>
                           </div>
                           <div class="cost-list" data-cost-build="${b.id}">${renderCostHtml(cost)} &middot; ${b.power} kW</div>
                         </div>
@@ -832,6 +1110,34 @@
             </div>
           `;
 
+          mainContentEl.querySelectorAll('[data-filter]').forEach((b) => {
+            b.addEventListener('click', () => {
+              resFilter = b.getAttribute('data-filter');
+              renderPage();
+            });
+          });
+          document.getElementById('compactBtn').addEventListener('click', () => {
+            compactView = !compactView;
+            renderPage();
+          });
+          const searchEl = document.getElementById('resSearchInput');
+          searchEl.addEventListener('input', (e) => {
+            resSearch = e.target.value;
+            const pos = e.target.selectionStart;
+            renderPage();
+            const el = document.getElementById('resSearchInput');
+            if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+          });
+
+          mainContentEl.querySelectorAll('[data-pin]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-pin');
+              if (state.pinnedRes.includes(id)) state.pinnedRes = state.pinnedRes.filter((x) => x !== id);
+              else state.pinnedRes.push(id);
+              saveState();
+              renderPage();
+            });
+          });
           mainContentEl.querySelectorAll('[data-mine]').forEach((b) => {
             b.addEventListener('click', () => {
               const id = b.getAttribute('data-mine');
@@ -868,6 +1174,17 @@
               }
             });
           });
+          mainContentEl.querySelectorAll('[data-scrap]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const bid = b.getAttribute('data-scrap');
+              const bObj = BUILDINGS.find((x) => x.id === bid);
+              if (bObj && scrapMachine(bid, bObj.baseCost)) {
+                showToast(`Scrapped 1 ${bObj.name}.`);
+                updateTopbar();
+                renderPage();
+              }
+            });
+          });
         } else if (activeTab === 'power') {
           const { prod, use, eff } = calcPower();
           mainContentEl.innerHTML = `
@@ -884,7 +1201,10 @@
                         <div class="card-title">${g.name} (${cnt})</div>
                         <div class="card-meta">+${g.power} kW each</div>
                       </div>
-                      <button class="btn primary" data-gen="${g.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                      <div class="btn-row">
+                        ${canScrap && cnt > 0 ? `<button class="btn danger" data-scrap-gen="${g.id}" type="button">Scrap</button>` : ''}
+                        <button class="btn primary" data-gen="${g.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                      </div>
                     </div>
                     <div class="card-meta">${g.desc}</div>
                     <div class="cost-list">${renderCostHtml(cost)}</div>
@@ -906,11 +1226,22 @@
               }
             });
           });
+          mainContentEl.querySelectorAll('[data-scrap-gen]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const gid = b.getAttribute('data-scrap-gen');
+              const g = GENERATORS.find((x) => x.id === gid);
+              if (g && scrapMachine(gid, g.baseCost)) {
+                showToast(`Scrapped 1 ${g.name}.`);
+                updateTopbar();
+                renderPage();
+              }
+            });
+          });
         } else if (activeTab === 'research') {
           const labs = BUILDINGS.filter((b) => b.res === 'science' && isUnlocked(b.req));
           mainContentEl.innerHTML = `
             <h2 class="page-title">Research Lab</h2>
-            <p class="page-desc">Generate Science to unlock fleets, planetary aerostats, warp drives, and degenerate matter.</p>
+            <p class="page-desc">Generate Science to unlock decommissioning, fleets, warp drives, and intergalactic bridges.</p>
             <div class="grid" style="margin-bottom:16px;">
               ${labs.map((b) => {
                 const cnt = state.counts[b.id] || 0;
@@ -919,7 +1250,10 @@
                   <div class="card">
                     <div class="card-head">
                       <div class="card-title">${b.name} (${cnt})</div>
-                      <button class="btn primary" data-build-sci="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                      <div class="btn-row">
+                        ${canScrap && cnt > 0 ? `<button class="btn danger" data-scrap-sci="${b.id}" type="button">Scrap</button>` : ''}
+                        <button class="btn primary" data-build-sci="${b.id}" type="button" ${!canAfford(cost) ? 'disabled' : ''}>Build</button>
+                      </div>
                     </div>
                     <div class="card-meta">${b.desc} (+${b.rate} Sci/s, ${b.power} kW)</div>
                     <div class="cost-list">${renderCostHtml(cost)}</div>
@@ -961,6 +1295,17 @@
               }
             });
           });
+          mainContentEl.querySelectorAll('[data-scrap-sci]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const bid = b.getAttribute('data-scrap-sci');
+              const bObj = BUILDINGS.find((x) => x.id === bid);
+              if (bObj && scrapMachine(bid, bObj.baseCost)) {
+                showToast(`Scrapped 1 ${bObj.name}.`);
+                updateTopbar();
+                renderPage();
+              }
+            });
+          });
           mainContentEl.querySelectorAll('[data-tech]').forEach((b) => {
             b.addEventListener('click', () => {
               const tid = b.getAttribute('data-tech');
@@ -977,7 +1322,7 @@
         } else if (activeTab === 'planets') {
           mainContentEl.innerHTML = `
             <h2 class="page-title">Sol System Expeditions</h2>
-            <p class="page-desc">Colonize moons, terrestrial clouds, and gas giants across our home system.</p>
+            <p class="page-desc">Colonize moons, terrestrial clouds, gas giants, and the Kuiper Belt.</p>
             <div class="grid">
               ${PLANETS.map((p) => {
                 const done = state.unlocked.includes(p.id);
@@ -1019,7 +1364,7 @@
           const warpOk = state.tech.includes('tech_warp');
           mainContentEl.innerHTML = `
             <h2 class="page-title">Interstellar Star Systems</h2>
-            <p class="page-desc">${warpOk ? 'Expand beyond Sol to harvest Deuterium, Beryllium, Dark Plasma, and Neutronium.' : 'Research <strong>Alcubierre Warp Drive</strong> in the Research Lab to unlock interstellar travel.'}</p>
+            <p class="page-desc">${warpOk ? 'Expand across 9 star systems to harvest Deuterium, Xenon, Iridium, Tachyon Dust, Neutronium, Strange Matter, and Void Essence.' : 'Research <strong>Alcubierre Warp Drive</strong> in the Research Lab to unlock interstellar travel.'}</p>
             <div class="grid">
               ${STAR_SYSTEMS.map((s) => {
                 const done = state.unlocked.includes(s.id);
@@ -1059,7 +1404,7 @@
           const myPower = calcFleetPower();
           mainContentEl.innerHTML = `
             <h2 class="page-title">Fleet &amp; Planetary Conquest</h2>
-            <p class="page-desc">${fleetOk ? `Total Fleet Power: <strong style="color:var(--accent)">${myPower.toLocaleString()}</strong>. Build warships and conquer hostile planetary sectors for permanent +15% output per sector.` : 'Research <strong>Orbital Shipyard &amp; Corvettes</strong> in the Research Lab to build your fleet.'}</p>
+            <p class="page-desc">${fleetOk ? `Total Fleet Power: <strong style="color:var(--accent)">${myPower.toLocaleString()}</strong>. Build 9 ship classes and conquer 12 sectors (+15% output each).` : 'Research <strong>Orbital Shipyard &amp; Corvettes</strong> in the Research Lab to build your fleet.'}</p>
             <div class="grid" style="margin-bottom:18px;">
               ${SHIPS.filter((sh) => isUnlocked(sh.req)).map((sh) => {
                 const cnt = state.ships[sh.id] || 0;
@@ -1132,7 +1477,7 @@
                 state.conquered.push(secId);
                 for (const k in sec.loot) {
                   if (k === 'science') state.res.science += sec.loot[k];
-                  else state.res[k] = Math.min(state.caps[k] || 999999, (state.res[k] || 0) + sec.loot[k]);
+                  else state.res[k] = Math.min(state.caps[k] || MAX_SAFE_NUM, (state.res[k] || 0) + sec.loot[k]);
                 }
                 showToast(`Victory! Conquered ${sec.name}!`);
               } else {
@@ -1150,43 +1495,71 @@
           });
         } else if (activeTab === 'wonders') {
           mainContentEl.innerHTML = `
-            <h2 class="page-title">Megastructures &amp; Wonders</h2>
-            <p class="page-desc">Colossal engineering projects across Sol and neighboring stars.</p>
+            <h2 class="page-title">Gated Megastructures &amp; Wonders</h2>
+            <p class="page-desc">Each Wonder requires completing 3 Material Gates. Deliver each gate's materials individually as you unlock them.</p>
             <div class="grid">
               ${WONDERS.map((w) => {
                 const done = state.wonders.includes(w.id);
+                const completedGates = state.wonderGates[w.id] || [];
                 return `
                   <div class="card">
                     <div class="card-head">
                       <div class="card-title">${w.name}</div>
-                      ${done ? '<span class="rate">CONSTRUCTED</span>' : `
-                        <button class="btn primary" data-wonder="${w.id}" type="button" ${!canAfford(w.cost) ? 'disabled' : ''}>Construct</button>
-                      `}
+                      <span class="rate">${done ? 'CONSTRUCTED' : `${completedGates.length}/${w.gates.length} GATES`}</span>
                     </div>
                     <div class="card-meta">${w.desc}</div>
-                    ${done ? '' : `<div class="cost-list">${renderCostHtml(w.cost)}</div>`}
+                    ${w.gates.map((g, gIdx) => {
+                      const gDone = done || completedGates.includes(gIdx);
+                      return `
+                        <div class="gate-box ${gDone ? 'done' : ''}">
+                          <div class="card-head">
+                            <span style="font-size:12px; font-weight:700;">${g.label}</span>
+                            ${gDone ? '<span class="rate">OPEN</span>' : `
+                              <button class="btn primary" data-gate="${w.id}:${gIdx}" type="button" ${!canAfford(g.cost) ? 'disabled' : ''}>Deliver</button>
+                            `}
+                          </div>
+                          ${gDone ? '' : `<div class="cost-list">${renderCostHtml(g.cost)}</div>`}
+                        </div>
+                      `;
+                    }).join('')}
                   </div>
                 `;
               }).join('')}
             </div>
           `;
-          mainContentEl.querySelectorAll('[data-wonder]').forEach((b) => {
+          mainContentEl.querySelectorAll('[data-gate]').forEach((b) => {
             b.addEventListener('click', () => {
-              const wid = b.getAttribute('data-wonder');
+              const [wid, idxStr] = b.getAttribute('data-gate').split(':');
+              const gIdx = Number(idxStr);
               const w = WONDERS.find((x) => x.id === wid);
-              if (w && !state.wonders.includes(wid) && canAfford(w.cost)) {
-                payCost(w.cost);
+              if (!w || state.wonders.includes(wid)) return;
+              const gate = w.gates[gIdx];
+              const doneArr = state.wonderGates[wid] || [];
+              if (!gate || doneArr.includes(gIdx) || !canAfford(gate.cost)) return;
+
+              payCost(gate.cost);
+              doneArr.push(gIdx);
+              state.wonderGates[wid] = doneArr;
+
+              if (doneArr.length >= w.gates.length) {
                 state.wonders.push(wid);
-                showToast(`Wonder Built: ${w.name}!`);
-                saveState();
-                renderPage();
+                if (wid === 'w_titan_vault') {
+                  RESOURCES.forEach((r) => {
+                    state.caps[r.id] = Math.min(MAX_SAFE_NUM, Math.round(state.caps[r.id] * 1.35));
+                  });
+                }
+                showToast(`Wonder Completed: ${w.name}!`);
+              } else {
+                showToast(`${w.name}: ${gate.label} Delivered!`);
               }
+              saveState();
+              renderPage();
             });
           });
         } else if (activeTab === 'achievements') {
           mainContentEl.innerHTML = `
             <h2 class="page-title">Achievements (${state.achievements.length}/${ACHIEVEMENTS.length})</h2>
-            <p class="page-desc">Milestones across extraction, interstellar travel, fleet conquest, and megastructures.</p>
+            <p class="page-desc">Milestones across extraction, decommissioning, interstellar travel, fleet conquest, and gated wonders.</p>
             <table>
               <thead><tr><th>Achievement</th><th>Requirement</th><th>Status</th></tr></thead>
               <tbody>
@@ -1311,7 +1684,7 @@
           });
           document.getElementById('admCap').addEventListener('click', () => {
             RESOURCES.forEach((r) => {
-              state.caps[r.id] = Math.min(1e300, state.caps[r.id] * 10);
+              state.caps[r.id] = Math.min(MAX_SAFE_NUM, state.caps[r.id] * 10);
             });
             saveState();
             showToast('Storage caps 10x (safe limit 1e300).');
@@ -1357,7 +1730,6 @@
         }
       }
 
-      // Live lightweight DOM update for bars AND button disabled states without losing focus/scroll
       function refreshDynamicControls() {
         if (activeTab === 'resources') {
           RESOURCES.forEach((r) => {
@@ -1413,9 +1785,11 @@
             if (sh) btn.disabled = !canAfford(getCost(sh.baseCost, state.ships[sh.id] || 0, sh.scale));
           });
         } else if (activeTab === 'wonders') {
-          mainContentEl.querySelectorAll('[data-wonder]').forEach((btn) => {
-            const w = WONDERS.find((x) => x.id === btn.getAttribute('data-wonder'));
-            if (w) btn.disabled = !canAfford(w.cost);
+          mainContentEl.querySelectorAll('[data-gate]').forEach((btn) => {
+            const [wid, idxStr] = btn.getAttribute('data-gate').split(':');
+            const w = WONDERS.find((x) => x.id === wid);
+            const g = w && w.gates[Number(idxStr)];
+            if (g) btn.disabled = !canAfford(g.cost);
           });
         }
       }
@@ -1489,12 +1863,22 @@
         if (document.hidden) saveState();
       });
 
-      // Exposed test hook for automated save/load verification
       window.__EXO_TEST__ = {
         getState: () => state,
         sanitizeState,
         saveState,
-        loadState
+        loadState,
+        scrapMachine,
+        calcPower,
+        RESOURCES,
+        BUILDINGS,
+        TECH_TREE,
+        PLANETS,
+        STAR_SYSTEMS,
+        SHIPS,
+        SECTORS,
+        WONDERS,
+        ACHIEVEMENTS
       };
 
       window.onload = function () {
